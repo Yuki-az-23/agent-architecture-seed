@@ -1,0 +1,66 @@
+{
+  "project": "agent-architecture-seed",
+  "architecture": {
+    "core": "sealed-core",
+    "pattern": "registry-driven-modules",
+    "invariants": [
+      "core-remains-stable",
+      "adapters-are-isolated",
+      "plugins-are-registered",
+      "data-and-execution-are-separated",
+      "portfolio-and-journal-are-explicit",
+      "qa-is-required-for-every-milestone"
+    ]
+  },
+  "modules": [
+    "docs"
+  ],
+  "milestones": [
+    "M1-kernel-runtime-shell",
+    "M2-data-engine",
+    "M3-execution-engine",
+    "M4-portfolio-reconciliation",
+    "M5-runtime-parity",
+    "M6-journal-audit",
+    "M7-qa-contract-hardening"
+  ],
+  "workflows": [
+    "task",
+    "subsystem",
+    "milestone",
+    "release"
+  ],
+  "skills": [
+    "argocd",
+    "argo-workflows",
+    "forgejo-api",
+    "forgejo-actions",
+    "forgejo-workflow"
+  ],
+  "validators": [
+    "unit-tests",
+    "contract-tests",
+    "smoke-tests",
+    "regression-tests",
+    "milestone-gate"
+  ],
+  "required_checks": {
+    "task": [
+      "unit-tests",
+      "contract-tests"
+    ],
+    "subsystem": [
+      "unit-tests",
+      "smoke-tests",
+      "regression-tests"
+    ],
+    "milestone": [
+      "milestone-gate",
+      "integration-tests"
+    ],
+    "release": [
+      "smoke-tests",
+      "health-checks"
+    ]
+  }
+}

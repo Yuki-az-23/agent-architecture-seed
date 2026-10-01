@@ -1,0 +1,13 @@
+# build
+/target
+/.nrepl-port
+
+# environment
+.env
+.env.*
+*.pem
+*.key
+
+# editor
+.vscode/
+.DS_Store
