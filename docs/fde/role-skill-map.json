@@ -4144,90 +4144,94 @@
     "tier_profiles": [
       {
         "role": "ai_lab",
-        "mission": "Help customers adopt models in production: deep ML fluency and agent architecture applied inside the customer's environment, proven by evals and expanded one small unit of autonomy at a time.",
+        "mission": "Help customers adopt models in production. The roadmap asks this tier for deep ML fluency and strong agent architecture skills.",
         "responsibilities": [
-          "Explain what the model can and cannot do, and design around hallucination, context-length and latency limits before a design is committed",
-          "Choose the agent pattern, define tools as schemas, and decide what lives in the context window versus external memory",
-          "Build golden-dataset eval pipelines that grade every step a skilled human would take, not only the final answer",
-          "Trace reasoning steps and tool calls to make agent failures reproducible before changing the agent",
-          "Version and re-test prompts as code, and tune inference cost and latency with caching, batching, quantized or distilled models",
-          "Set acceptable use, document model risk and test for prompt injection and data leakage through outputs",
-          "State ROI honestly, including token cost and latency, and say when AI is not the right answer"
+          "Explain what the model can and cannot do, and design around hallucination, context length and latency before a design is committed",
+          "Choose the agent pattern, define tools as schemas, expose data through MCP, and decide what lives in the context window and what lives in external memory",
+          "Build retrieval-augmented generation when the model needs specific or current customer information",
+          "Build eval pipelines against a golden dataset that grade each step a skilled human would take, not only the final answer",
+          "Trace reasoning steps and tool calls so agent failures can be reproduced before the agent is changed",
+          "Version and re-test prompts as code, and tune inference cost and latency once quality is confirmed",
+          "Define acceptable use, document model risk, and test for prompt injection and data leakage through outputs",
+          "State ROI honestly, with token cost and latency in the same conversation, and say when AI is the wrong answer"
         ],
         "must_have_skills": [
-          "LLM fundamentals, prompt and context engineering",
+          "LLM fundamentals, prompt engineering, context engineering, prompt management",
           "RAG",
-          "Agent architectures, tools and functions, MCP, memory and state, multi-agent design",
-          "Eval pipelines and agent debugging",
-          "Observability of model outputs",
+          "Agent architectures, AI agents, multi-agent design, tools and functions, MCP, memory and state",
+          "Eval pipelines and debugging agent logic",
+          "Observability",
           "MLOps and inference optimization",
-          "AI governance and AI-specific security",
-          "Python, DSA, Git",
-          "Discovery, communication and ROI framing"
+          "AI governance and security",
+          "Python, DSA and system design, Git",
+          "Discovery and scoping, communication, ROI and AI impact"
         ],
         "hands_off_to": [
-          "ai-engineer (proposed) for the build",
-          "qa-regression and validator for eval gates",
-          "journal-auditor for traces and replay",
-          "infra-release for production rollout",
-          "security-engineer (proposed) for governance sign-off"
+          "ai-engineer (proposed) for the model and agent layer",
+          "adapter-specialist for tools and MCP servers",
+          "journal-auditor for memory, traces and observability",
+          "security-engineer (proposed) for governance and security",
+          "engagement-lead (proposed) for discovery and the ROI conversation",
+          "infra-release for production rollout"
         ],
-        "notes": "29 nodes are core for this tier. 17 of them are rated 'gap' in the repo; a further 9 are partial and only Python, Learn a Language, DSA and Git have a reasonably natural owner. This is the tier the current registry serves worst. Cloud, containers, data warehouses and frontend are only important or situational here."
+        "notes": "The core, important and situational ratings behind this profile are this mapping's inference from a single roadmap paragraph (FDE Tiers); the roadmap rates no node per tier. Tiers are job-market segments a learner targets, not a setting chosen per engagement. This is the tier the current registry serves worst. Most of the nodes this mapping rates core here have fit gap, the largest share of them waiting on ai-engineer, and none of them is a direct fit. The nodes rated core only for this tier are almost all AI, agent, eval and model-operations nodes. Cloud platforms, containers, data warehouses and frontend are rated important or situational here, not core."
       },
       {
         "role": "enterprise_software",
-        "mission": "Connect a vendor product to the customer's data infrastructure: data platform depth and integration experience, delivered into the customer's own cloud and kept healthy after launch.",
+        "mission": "Connect a vendor's product to the customer's existing data infrastructure. The roadmap asks this tier for data platform depth and integration experience.",
         "responsibilities": [
-          "Open with a data audit: query the customer's relational data and untangle the existing schema before building",
+          "Start with a data audit: query the customer's relational data directly and untangle the existing schema before building",
           "Build batch or streaming pipelines that survive failures and upstream schema changes, and validate data before consumers use it",
-          "Wrap legacy databases, ERPs and internal tools with APIs rather than replacing them; bridge authentication and translate formats",
-          "Map approvals, handoffs and compliance requirements and fit the solution inside them",
-          "Own the deployment lifecycle into the customer's AWS or Azure estate with containers, Kubernetes and infrastructure as code",
-          "Build security into the pipeline: scanning, secrets handling, authentication, API protection, data privacy rules",
-          "Carry the system through UAT and run Day 2 operations: monitoring, edge cases, user feedback"
+          "Wrap legacy databases, ERPs and internal tools behind adapters instead of replacing them; bridge authentication and translate formats",
+          "Map approvals, handoffs and compliance requirements, and fit the solution inside them",
+          "Deploy into the customer's own cloud with containers, Kubernetes and infrastructure as code",
+          "Build security into delivery: pipeline scanning, secrets handling, authentication, API protection and data privacy rules",
+          "Ground model answers in customer data with RAG over a vector store",
+          "Carry the system through UAT, then run Day 2 Operations and feed observed usage back into the build"
         ],
         "must_have_skills": [
-          "SQL, PostgreSQL, data modeling, pipelines, warehouses",
-          "Integration engineering, last-mile integration, legacy systems",
-          "API design and backend",
+          "SQL, PostgreSQL, data modeling, data pipelines, data warehouses, vector databases",
+          "Integration engineering, last-mile integration, working with legacy systems",
+          "API design and backend skills",
           "AWS, Azure, Terraform, Docker, Kubernetes, DevOps, Linux",
-          "Authentication, API security, DevSecOps, data privacy and compliance",
-          "Observability",
-          "RAG and vector databases",
-          "Requirements gathering and enterprise workflow",
-          "UAT and Day 2 operations",
-          "Python, Java/Scala, DSA, Git"
+          "Authentication, API security, DevSecOps, data privacy and compliance, security",
+          "Observability and Day 2 Operations",
+          "RAG",
+          "Requirements gathering, enterprise workflow, product feedback loop, UAT",
+          "Python, Java or Scala, DSA and system design, Git"
         ],
         "hands_off_to": [
-          "data-engineer for audit and pipelines",
-          "adapter-specialist for integration",
-          "infra-release for deployment and Day 2",
-          "security-engineer (proposed) for security and compliance",
+          "data-engineer for the data audit, pipelines and the retrieval feed",
+          "adapter-specialist for integration and legacy systems",
+          "infra-release for deployment and Day 2 Operations",
+          "security-engineer (proposed) for security, authentication and compliance",
+          "ai-engineer (proposed) for retrieval design, context injection and generation in RAG",
           "qa-regression for UAT",
-          "the customer's operations team via docs-maintainer runbooks"
+          "engagement-lead (proposed) for requirements and the feedback loop"
         ],
-        "notes": "43 nodes are core, the widest tier. It is also the best match for the repo: data-engineer, adapter-specialist and infra-release own most of it, including 5 of the 6 'direct' fits. The weak spots are the security cluster (5 core nodes with fit 'gap') and the customer-facing nodes owned only nominally by orchestrator."
+        "notes": "The core, important and situational ratings behind this profile are this mapping's inference from a single roadmap paragraph (FDE Tiers); the roadmap rates no node per tier. Tiers are job-market segments a learner targets, not a setting chosen per engagement. This is the widest tier in the mapping and the one the registry serves best. data-engineer, adapter-specialist and infra-release are primary on most of its core nodes, and nearly all of the direct fits in the data are core here. Most of the rest are partial fits, not gaps. The weak spots are the security cluster, which is almost entirely core for this tier and entirely fit gap, and the customer-facing nodes parked on orchestrator."
       },
       {
         "role": "consulting",
-        "mission": "Run an end-to-end engagement alone: broad solutions architecture plus account management, from discovery to executive reporting, with a result that can be redeployed at the next customer.",
+        "mission": "Run an end-to-end engagement independently. The roadmap asks this tier for broad solutions architecture skills and account management instincts.",
         "responsibilities": [
           "Run discovery: identify the problem, document current systems, define success and set realistic expectations",
-          "Break the engagement into estimated tasks, sequence the riskiest first, and publish the plan to the customer",
-          "Present scope, speed and quality tradeoffs as explicit decisions; cut scope before quality",
-          "Quantify value in cost, productivity, revenue or risk terms and refuse to oversell",
-          "Win skeptics with evidence, set expectations before demos, escalate blockers early",
-          "Personally build the full stack, including a working browser frontend, without waiting on other teams",
-          "Recommend the model provider on capability, cost, latency, licensing and privacy terms",
-          "Separate customer-specific detail from core architecture so the system can be redeployed",
-          "Report to executives value first, with each risk paired to a decision; leave runbooks and design documents behind"
+          "Break the engagement into estimated tasks, sequence the riskiest first, and share the plan with the customer",
+          "Present scope, speed and quality tradeoffs as explicit decisions for the customer",
+          "Quantify value in business terms and refuse to oversell",
+          "Manage stakeholders: find skeptics early, set expectations before demos, escalate blockers",
+          "Build the full stack personally, including a working browser frontend, without waiting on another team",
+          "Recommend a model provider on capability, cost, latency and data-handling terms",
+          "Separate customer-specific work from the reusable core so the result can be redeployed for the next customer",
+          "Report to executives value first, and leave written documentation behind"
         ],
         "must_have_skills": [
-          "Discovery, requirements gathering, scoping and sequencing",
+          "Discovery and scoping, requirements gathering, scoping and sequencing, scope-speed-quality tradeoffs",
           "Stakeholder management, communication, executive reporting, technical writing",
-          "Business acumen and ROI",
-          "Frontend skills and JavaScript/TypeScript, backend, SQL, Python",
-          "Integration and last-mile work",
+          "Business acumen, ROI and AI impact",
+          "Frontend skills and JavaScript or TypeScript",
+          "Backend skills, SQL, Python, Git",
+          "Integration engineering and last-mile integration",
           "AWS, cloud platforms, DevOps",
           "Choosing model providers",
           "Data privacy and compliance",
@@ -4235,166 +4239,173 @@
           "UAT"
         ],
         "hands_off_to": [
-          "engagement-lead (proposed) for the customer relationship",
-          "frontend-engineer (proposed) for demos",
-          "core-architect for scope and reuse",
-          "docs-maintainer for handover documents",
-          "the customer's own team after UAT"
+          "engagement-lead (proposed) for the customer relationship and reporting",
+          "frontend-engineer (proposed) for the demo frontend",
+          "core-architect for scoping, tradeoffs and the reusable core",
+          "adapter-specialist for integration and provider choice",
+          "docs-maintainer for written handover",
+          "qa-regression for UAT"
         ],
-        "notes": "30 nodes are core. The tier is defined by breadth and by the customer-delivery section; 12 of its core nodes are rated 'gap', nearly all in engagement-lead or frontend-engineer territory. Deep AI and data-platform nodes (context engineering, multi-agents, Spark, Airflow, inference optimization) are only situational here."
+        "notes": "The core, important and situational ratings behind this profile are this mapping's inference from a single roadmap paragraph (FDE Tiers); the roadmap rates no node per tier. Tiers are job-market segments a learner targets, not a setting chosen per engagement. This tier is defined by breadth and by the customer-delivery section. The largest share of its core gap nodes waits on engagement-lead; the frontend umbrella and JavaScript or TypeScript wait on frontend-engineer. The nodes rated core only for this tier are scoping, stakeholder, business, reporting, writing, frontend, provider-choice and reuse nodes. Deep AI and data-platform nodes such as context engineering, multi-agents, Spark, Airflow and inference optimization are rated situational here."
       }
     ],
     "background_transition_plans": [
       {
         "role": "software_engineer",
-        "mission": "Keep the technical base and add the half the roadmap says engineers lack: communicating AI tradeoffs to non-technical stakeholders and owning a full deployment, not just the code.",
+        "mission": "Keep the technical foundation. Add what the roadmap says engineers often lack: communicating AI tradeoffs to non-technical stakeholders, and a portfolio that shows ownership of a full deployment, not just code.",
         "responsibilities": [
-          "Prove full-deployment ownership first: take one system from infrastructure through a live release without handing off (DevOps Skills), and build a portfolio piece around it",
-          "Learn discovery: identify the problem, document current state, define success before building; derive requirements by sitting with the teams, not from what they say they do",
-          "Practise explaining to a non-technical VP what the AI can and cannot do, with token cost and latency in the same conversation as ROI",
-          "Quantify value in business terms and justify engineering decisions by the outcome they serve (ROI, Business Acumen)",
-          "Manage stakeholders: find skeptics early, give them eval evidence, set expectations before demos, escalate blockers",
-          "Work embedded: the customer's Slack, standups and codebase",
-          "Run all three job phases (audit, evals, deployment), not only the build",
-          "Map approvals, handoffs and compliance requirements and fit the solution inside them (Enterprise Workflow)",
+          "Own one system from infrastructure to a live release without handing it off, and make it a portfolio piece",
+          "Learn discovery: identify the problem, document the current state and define success before building",
+          "Gather requirements by sitting with the teams doing the work, not from the process they describe",
+          "Practise explaining to a non-technical decision maker what the AI can and cannot do, with cost and latency next to ROI",
+          "Quantify value in business terms and justify engineering decisions by the outcome they serve",
+          "Manage stakeholders: find skeptics early, set expectations before demos, escalate blockers",
+          "Work embedded in the customer's environment, and run every phase the roadmap names: audit, evals and deployment",
+          "Map the customer's approvals, handoffs and compliance requirements and fit the solution inside them",
           "Prepare UAT scripts and acceptance criteria and support the customer's testers",
-          "Learn what regulations constrain data sent to model APIs, and how to define acceptable use and document model risk",
-          "Write executive updates that lead with value and pair each risk with a decision",
+          "Learn which regulations limit what data may be stored or sent to model APIs, and how to define acceptable use and document model risk",
+          "Write executive updates that lead with value",
           "Practise naming the Delta in a customer scenario"
         ],
         "must_have_skills": [
-          "Stakeholder communication of AI tradeoffs",
+          "Communicating AI tradeoffs to non-technical stakeholders",
           "End-to-end deployment ownership",
           "Discovery and requirements gathering",
+          "Stakeholder management",
           "ROI and business acumen",
+          "Enterprise workflow",
           "UAT",
           "Data privacy, compliance and AI governance",
           "Executive reporting"
         ],
         "hands_off_to": [
-          "engagement-lead (proposed) as the model for the missing half",
-          "security-engineer (proposed) for governance and compliance"
+          "engagement-lead (proposed), the role that covers most of what this background must learn",
+          "security-engineer (proposed) for governance and compliance",
+          "infra-release for full deployment ownership",
+          "qa-regression for UAT",
+          "adapter-specialist for the Delta and enterprise workflow fit"
         ],
-        "notes": "Already brings the technical foundation: languages, DSA, Git, backend, data, cloud, and by the data's flags the AI-engineering nodes too. Only 15 of 94 nodes are flagged as from-scratch, and 9 of them sit in the customer-delivery section. Shortest path into the enterprise-software tier; the consulting tier needs the most new work. In repo terms the gap is the engagement-lead role, which no existing agent fills."
+        "notes": "The per-node background flags are this mapping's inference from a single roadmap paragraph (From X to FDE); the roadmap flags no node per background. By these flags a software engineer must learn only a small minority of the nodes. More than half of those sit in the customer-delivery section, and more than half wait on engagement-lead. AI Governance and Data Privacy & Compliance are also flagged and wait on security-engineer. The mapping does not flag the AI and agent build nodes (LLM, prompt, RAG, agent, eval, MLOps); AI Governance is the exception. Software engineers are flagged on no AI or agent build node; the only AI-related node flagged for them is AI Governance, which is generous: the roadmap credits engineers with a technical foundation, not with LLM or agent experience. Judgement: an engineer without that experience should also follow the AI part of the consultant plan. By the flags, the consulting tier asks the most new learning from this background, because most flagged nodes are rated core there, and the AI-lab tier the least."
       },
       {
         "role": "consultant",
-        "mission": "Keep the ability to translate data into business outcomes, which the roadmap calls half the job, and close the engineering half by building real agents, RAG pipelines and eval frameworks from scratch.",
+        "mission": "Keep the ability to translate data into business outcomes, which the roadmap calls half the job. Close the engineering gap by building real agents, RAG pipelines and eval frameworks from scratch.",
         "responsibilities": [
-          "Reach working fluency in one language, Python first, to the point of taking a script to a production system; add Git and pull-request workflow",
-          "Pass the DSA bar: the roadmap calls it the first interview gate, before any AI skill is assessed",
-          "Build one feature end to end: backend with API design and PostgreSQL, plus a functional browser frontend (HTML, CSS, JavaScript/TypeScript, React)",
-          "Build a RAG pipeline from scratch: retrieval over a knowledge source with embeddings and a vector store, injected into context",
-          "Build an agent from scratch: one orchestrating LLM call with tool schemas, memory and state; expose a data source through an MCP server",
-          "Build an eval framework: hand-labelled golden dataset, per-step grading, automated runs; then debug a failing agent by tracing and replay",
-          "Learn LLM limits, prompt and context engineering, and prompt versioning well enough to design around failures",
-          "Do a data audit and build a pipeline that handles failures and schema changes; learn data modeling and warehouses",
-          "Deploy it yourself: Linux, Docker, one cloud, infrastructure as code, Kubernetes; then run Day 2 monitoring and observability",
-          "Add security: authentication, API security, scanning and secrets in the pipeline, prompt-injection testing",
-          "Practise integration: wrap a legacy system with an API and bridge authentication and formats",
-          "Use AI coding tools to accelerate, reviewing the output before accepting it; pick up Java/Scala, Go, Spark, Airflow, NoSQL only as a target tier or customer requires"
+          "Treat the customer-delivery section as existing strength, and spend the learning time on engineering",
+          "Reach working fluency in one language, Python first, and learn Git and the pull-request workflow",
+          "Pass the DSA bar; the roadmap calls it the first gate in FDE interviews",
+          "Build one application end to end: backend, API design, PostgreSQL and a functional browser frontend",
+          "Build a RAG pipeline from scratch: a knowledge source, embeddings, a vector store, retrieval and context injection",
+          "Build a real agent from scratch: one orchestrating model call with tool schemas, memory and state, and one data source exposed through MCP",
+          "Build an eval framework from scratch: a golden dataset, per-step grading and automated runs; then debug a failing agent by tracing it",
+          "Learn LLM limits, prompt engineering, context engineering and prompt management well enough to design around failures",
+          "Do a data audit in SQL and build a pipeline that handles failures and schema changes",
+          "Containerize the application and deploy it to one cloud platform with infrastructure as code",
+          "Learn authentication, API security and the security basics of an AI system",
+          "Use AI coding tools to move faster, and review what they produce before accepting it"
         ],
         "must_have_skills": [
-          "Python and one language mastered",
-          "DSA",
-          "Git",
-          "Backend, SQL depth, API design",
-          "Frontend",
-          "LLM fundamentals, prompt and context engineering",
-          "RAG and vector databases",
-          "Agents, tools, MCP, memory",
+          "Python and one further language as the target tier requires",
+          "DSA and system design",
+          "Git and Linux",
+          "Backend, API design, SQL and PostgreSQL",
+          "Frontend basics",
+          "RAG, agents, tools, MCP, memory and state",
           "Eval pipelines and agent debugging",
-          "Data pipelines and modeling",
-          "Cloud, containers, DevOps",
-          "Security basics",
-          "Integration engineering"
+          "Data pipelines and data modeling",
+          "Cloud platforms, containers, DevOps",
+          "Security and authentication"
         ],
         "hands_off_to": [
-          "ai-engineer (proposed) and data-engineer as the build model to imitate",
-          "infra-release for deployment practice",
-          "qa-regression for eval discipline"
+          "ai-engineer (proposed) for the agent, RAG and eval work",
+          "data-engineer for data work",
+          "infra-release for cloud and deployment",
+          "kernel-engineer and core-architect for language, backend and design basics",
+          "frontend-engineer (proposed) for the browser frontend",
+          "security-engineer (proposed) for security"
         ],
-        "notes": "Already brings discovery, scoping, stakeholder management, ROI framing, executive reporting, SQL, provider selection and compliance awareness; none of those are flagged. 71 of 94 nodes are flagged as from-scratch, so the plan must be ordered, not attempted in parallel. Natural target is the consulting tier, where the customer-delivery strengths are core. The data flags consultants and product managers on exactly the same 71 nodes; it does not distinguish them."
+        "notes": "The per-node background flags are this mapping's inference from a single roadmap paragraph (From X to FDE); the roadmap flags no node per background. Limitation: the roadmap treats consultants and product managers together in a single sentence, so this mapping flags both backgrounds on exactly the same nodes. The data cannot tell the plans apart; any difference in emphasis between them is judgement, not data. By these flags a consultant must learn the large majority of the nodes: nearly everything in the foundations, full-stack and data, AI and agents, and cloud and production sections. The flags leave out the whole customer-delivery section, SQL, Choosing Model Providers, the glossary nodes Delta, UAT and Embedded Engineering, the Introduction node, and Data Privacy & Compliance and AI Governance in the cloud and production section. Those last two are flagged for software engineers instead. The two career-guidance nodes are also unflagged. Judgement: SQL is not flagged by the mapping for this background, but the flagged PostgreSQL and pipeline work cannot be done without it. Judgement: the consulting tier is the natural first target, because it rates the customer-delivery nodes core and the deepest AI and data-platform nodes situational."
       },
       {
         "role": "product_manager",
-        "mission": "Keep the business-outcome translation the roadmap credits to PMs and close the hands-on engineering gap by building real agents, RAG pipelines and eval frameworks from scratch.",
+        "mission": "Keep the ability to translate data into business outcomes, which the roadmap calls half the job. Close the engineering gap by building real agents, RAG pipelines and eval frameworks from scratch.",
         "responsibilities": [
-          "Reach working fluency in Python and Git, enough to ship a script as a production system through pull requests",
-          "Pass the DSA bar, the first interview gate",
-          "Learn LLM limits, prompt engineering and context engineering by iterating prompts on a real use case until outputs are usable",
-          "Build a RAG pipeline from scratch with a vector store",
-          "Build an agent from scratch at the smallest unit of autonomy, with tool schemas and memory, then expand only after it is proven",
-          "Build an eval framework: golden dataset, per-step grading, automated comparison; this turns existing product judgement into measurable evidence",
-          "Build a functional demo frontend and the backend behind it, including API design and PostgreSQL",
-          "Run a data audit and build one pipeline with validation; learn data modeling",
-          "Own a deployment: Linux, containers, one cloud, automated build-test-deploy; then observe it in production and handle Day 2 issues",
-          "Add authentication, API security and prompt-injection testing",
-          "Practise last-mile integration and wrapping a legacy system",
-          "Use AI coding tools with review; defer Java/Scala, Go, Rust, C++, Spark, Airflow, GraphQL until a customer needs them"
+          "Treat scoping, tradeoffs, the product feedback loop and time-to-value as existing strength, and spend the learning time on engineering",
+          "Reach working fluency in one language, Python first, and learn Git and the pull-request workflow",
+          "Pass the DSA bar; the roadmap calls it the first gate in FDE interviews",
+          "Build one application end to end: backend, API design, PostgreSQL and a functional browser frontend",
+          "Build a RAG pipeline from scratch: a knowledge source, embeddings, a vector store, retrieval and context injection",
+          "Build a real agent from scratch: one orchestrating model call with tool schemas, memory and state, and one data source exposed through MCP",
+          "Build an eval framework from scratch: a golden dataset, per-step grading and automated runs; then debug a failing agent by tracing it",
+          "Learn LLM limits, prompt engineering, context engineering and prompt management well enough to design around failures",
+          "Do a data audit in SQL and build a pipeline that handles failures and schema changes",
+          "Containerize the application and deploy it to one cloud platform with infrastructure as code",
+          "Learn authentication, API security and the security basics of an AI system",
+          "Use AI coding tools to move faster, and review what they produce before accepting it"
         ],
         "must_have_skills": [
-          "Python and Git",
-          "DSA",
-          "LLM fundamentals, prompt and context engineering",
-          "RAG and vector databases",
-          "Agents, tools, MCP",
-          "Eval pipelines",
-          "Frontend and backend",
-          "Data pipelines and modeling",
-          "Cloud, containers, DevOps",
-          "Observability and Day 2 operations",
-          "Security basics"
+          "Python and one further language as the target tier requires",
+          "DSA and system design",
+          "Git and Linux",
+          "Backend, API design, SQL and PostgreSQL",
+          "Frontend basics",
+          "RAG, agents, tools, MCP, memory and state",
+          "Eval pipelines and agent debugging",
+          "Data pipelines and data modeling",
+          "Cloud platforms, containers, DevOps",
+          "Security and authentication"
         ],
         "hands_off_to": [
-          "ai-engineer (proposed) as the build model to imitate",
-          "frontend-engineer (proposed) for demo skills",
-          "infra-release for deployment practice"
+          "ai-engineer (proposed) for the agent, RAG and eval work",
+          "data-engineer for data work",
+          "infra-release for cloud and deployment",
+          "kernel-engineer and core-architect for language, backend and design basics",
+          "frontend-engineer (proposed) for the browser frontend",
+          "security-engineer (proposed) for security"
         ],
-        "notes": "Already brings scoping and sequencing, scope/speed/quality tradeoffs, product feedback loop, time-to-value, stakeholder management, ROI and SQL; none are flagged. The node list is identical to the consultant's (71 nodes) because the roadmap treats the two backgrounds together; the ordering here differs only by judgement, putting LLM and eval work earlier since evals convert product judgement into evidence. That ordering is my inference, not a roadmap claim."
+        "notes": "The per-node background flags are this mapping's inference from a single roadmap paragraph (From X to FDE); the roadmap flags no node per background. The flags for this background are identical to the consultant flags, for the reason given in the consultant plan: the roadmap names both together and gives them a shared gap. The unflagged nodes are therefore the same ones listed in the consultant plan, including the Introduction node, Data Privacy & Compliance and AI Governance. The engineering work is therefore the same plan. Judgement: SQL is not flagged by the mapping for this background, but the flagged PostgreSQL and pipeline work cannot be done without it. Judgement, not data: a product manager likely starts stronger on scoping, tradeoffs and the feedback loop, and weaker on stakeholder escalation and executive reporting inside a customer's organization, than a consultant does. The data does not show this difference."
       }
     ],
     "agent_charters": [
       {
         "role": "orchestrator",
-        "mission": "Route engagement work to the most specific owner and keep it inside the validation chain; currently also the stand-in owner for the customer-facing opening and feedback phases.",
+        "mission": "Route each task to the most specific subsystem owner and make sure no work skips the validation chain.",
         "responsibilities": [
-          "Route each engagement task to the most specific subsystem agent and attach milestone and project labels",
-          "Run discovery: record the problem, the current state of the customer's systems, success criteria and constraints before any build task is opened",
-          "Capture requirements observed with customer teams, including the trusted data source and first-week edge cases, as labelled tasks",
-          "Split complex workflows into role-specific agents only where one agent would be overwhelmed",
-          "Feed observed gaps between customer expectation and delivered behaviour back into the task queue while the engagement runs",
-          "Refuse to let any task reach phase:done without the validator gate"
+          "Owned: choose the subsystem agent for each task and enforce milestone awareness (repo duty; no roadmap node is a direct or partial fit)",
+          "Judgement: once engagement-lead exists, route the requirements and feedback it gathers to subsystem owners as labelled tasks",
+          "Holding until engagement-lead exists: discovery, requirements gathering, embedding with the customer, stakeholder management and the product feedback loop",
+          "Holding until ai-engineer exists: multi-agent system design for a customer, and the team's practice with AI coding tools",
+          "Send customer-facing questions to a human until engagement-lead exists; do not answer them by routing alone"
         ],
         "must_have_skills": [
-          "Task routing and milestone awareness",
-          "Discovery and scoping",
-          "Multi-agent coordination",
-          "Product feedback loop",
-          "AI coding-assistant delegation"
+          "Task routing by subsystem and milestone",
+          "Reading milestone and module context before work begins",
+          "Label taxonomy: project, milestone, priority, type, phase",
+          "Knowing which requests no current agent can own"
         ],
         "hands_off_to": [
+          "engagement-lead (proposed)",
+          "ai-engineer (proposed)",
           "core-architect",
           "validator",
-          "engagement-lead (proposed)",
-          "docs-maintainer"
+          "qa-regression"
         ],
-        "notes": "Primary on 10 nodes, 6 of them 'gap' (Introduction, Roles & Responsibilities, FDE Tiers, Embedded Engineering, Requirements Gathering, Stakeholder Management). Its definition is a router: it has no customer-facing duties, so these are parked here for want of a better owner. Genuine fits are Multi-Agents, Claude Code, Discovery & Scoping and Product Feedback Loop (all partial). Not listed in AGENTS.md or the agents README."
+        "notes": "Every roadmap node with orchestrator as primary has fit gap. It owns none of them; it is the parking place for a customer-facing cluster and an AI cluster. The customer-facing cluster is parked here because orchestrator is the only agent that takes work in, but it has no customer-facing duty in its definition. The coding-tool nodes and Multi-Agents are parked here because the repo is itself a multi-agent setup driven by coding tools. Being such a system is not the same as designing one for a customer, so both clusters move out: one to engagement-lead, the other to ai-engineer. The Introduction and Roles & Responsibilities nodes describe the FDE job as a whole and go with engagement-lead."
       },
       {
         "role": "validator",
-        "mission": "Decide whether a subsystem or milestone passes its gates; on an engagement, the last check before anything counts as delivered.",
+        "mission": "Check whether a subsystem or milestone passes its required gates, and block work that skips QA.",
         "responsibilities": [
-          "Block milestone signoff until unit, contract, smoke and regression evidence exists",
-          "Hold acceptable-use, model-risk and explainability documentation as required evidence before an AI feature ships",
-          "Require prompt-injection, model-abuse and output-leakage test results as part of the gate",
-          "Verify that agent autonomy is expanded only after the smaller scope has passed its gate"
+          "Owned: validate contract compliance and enforce the milestone-gate (repo duty; no roadmap node is a direct or partial fit)",
+          "Owned: verify that smoke-tests and regression-tests ran and that QA evidence exists before sign-off",
+          "Holding until security-engineer exists: Security and AI Governance. The validator can enforce a checklist; it cannot write the threat model, the acceptable-use policy or the model-risk record",
+          "Enforce eval, security and customer-acceptance evidence as gate inputs once those gates are defined"
         ],
         "must_have_skills": [
-          "Contract compliance checking",
-          "Milestone gate enforcement",
-          "Reading QA evidence",
-          "Security and governance checklists"
+          "Gate enforcement",
+          "Reading test and QA evidence",
+          "Milestone readiness checks",
+          "Contract compliance review"
         ],
         "hands_off_to": [
           "security-engineer (proposed)",
@@ -4402,343 +4413,329 @@
           "infra-release",
           "orchestrator"
         ],
-        "notes": "Primary on 2 nodes, both 'gap': AI Governance and Security. The validator checks gates; it does not write policy or run a threat assessment, so it is a steward by default. Its real FDE value is in support: UAT, eval pipelines, DevOps, scoping and scope/speed/quality all name it as support. Not listed in AGENTS.md or the agents README."
+        "notes": "Every roadmap node with validator as primary has fit gap and is parked for security-engineer. The validator checks that evidence exists; it does not produce it. The repo has no gate for security evidence, eval results or customer acceptance, so today the validator has nothing to enforce for those. It supports gate-related nodes such as UAT and the scoping tradeoff nodes."
       },
       {
         "role": "core-architect",
-        "mission": "Protect the sealed core and define milestone scope; on an engagement, the solutions architect who decides what is built, in what order, and what stays reusable.",
+        "mission": "Protect the sealed core and the architecture contract, and define milestone scope.",
         "responsibilities": [
-          "Break the engagement into estimated tasks with dependencies and order the riskiest first",
-          "Put the highest-value working feature at the front of the milestone plan",
-          "Present scope, speed and quality tradeoffs as explicit decisions and cut scope before quality",
-          "Keep customer-specific detail in adapters and plugins so the core can be redeployed",
-          "Choose the protocol, resource model, error format and versioning for each service boundary",
-          "Review performance characteristics of changes and choose the agent pattern with the proposed ai-engineer"
+          "Owned (partial fit): system design, backend structure, API design and GraphQL, expressed as contracts and subsystem boundaries",
+          "Owned (partial fit): Scoping & Sequencing, the scope-speed-quality tradeoff and Time-to-Value, through milestone scope definition",
+          "Owned (partial fit): Productized Consulting, by keeping customer-specific logic in adapters and plugins so the core can be reused",
+          "Holding until engagement-lead exists: Business Acumen and ROI & AI Impact",
+          "Holding until ai-engineer exists: Agent Architectures",
+          "Review cross-module changes and keep provider logic out of the core"
         ],
         "must_have_skills": [
           "System design and DSA",
-          "API design",
-          "Backend architecture",
-          "Scoping and sequencing",
-          "Tradeoff communication",
-          "Registry-driven composition"
+          "API and contract design",
+          "Milestone scoping and sequencing",
+          "Tradeoff framing",
+          "Separating reusable core from customer-specific work"
         ],
         "hands_off_to": [
           "kernel-engineer",
           "adapter-specialist",
-          "plugin-specialist",
-          "orchestrator",
+          "data-engineer",
           "engagement-lead (proposed)",
-          "ai-engineer (proposed)"
+          "ai-engineer (proposed)",
+          "validator"
         ],
-        "notes": "Primary on 11 nodes. 8 are partial fits that follow from 'define milestone scope' and the sealed-core rule (Productized Consulting is the closest match to the repo's whole design). 3 are 'gap': ROI & AI Impact and Business Acumen belong to engagement-lead, Agent Architectures to ai-engineer."
+        "notes": "No node is a direct fit. The partial fits are real but narrow: the agent scopes milestones for the repo, while the roadmap nodes are about agreeing scope and tradeoffs with a customer. The architectural half is owned here; the customer conversation belongs to engagement-lead. The rest are only parked: the business nodes for engagement-lead and Agent Architectures for ai-engineer. Choosing a customer's agent pattern is not the same as guarding this repo's core. It is also one of the more frequent supporting agents."
       },
       {
         "role": "kernel-engineer",
-        "mission": "Own the runtime kernel and lifecycle boundary; on an engagement, the general-purpose runtime and language owner.",
+        "mission": "Own the runtime kernel and the lifecycle boundary.",
         "responsibilities": [
-          "Write the runtime and lifecycle code idiomatically in Python, and take scripts to production quality",
-          "Keep runtime behaviour the same between modes and test lifecycle transitions",
-          "Host the agent loop as one orchestrating call with tool calls around it, without burying subsystem logic in the kernel",
-          "Read and modify performance-critical Rust or C++ components when a customer system requires it",
-          "Run I/O-heavy server-side services where an event-driven runtime fits"
+          "Owned (partial fit): general-purpose language competence, with Python as the default and Node.js, Rust and C++ where a runtime calls for them",
+          "Owned: lifecycle management, shared state handling and runtime parity between modes (repo duty)",
+          "Holding until ai-engineer exists: AI Agents. The kernel can host an agent loop; it does not design the agent",
+          "Validate lifecycle transitions in tests"
         ],
         "must_have_skills": [
           "Python",
-          "One language mastered idiomatically",
-          "Lifecycle and shared-state management",
-          "Runtime orchestration",
-          "Systems languages when required"
+          "One systems or server runtime language as the engagement requires",
+          "Lifecycle and state management",
+          "Runtime orchestration"
         ],
         "hands_off_to": [
-          "core-architect",
+          "ai-engineer (proposed)",
           "execution-engineer",
-          "qa-regression",
-          "ai-engineer (proposed)"
+          "core-architect",
+          "qa-regression"
         ],
-        "notes": "Primary on 6 nodes. Five are language or runtime nodes with partial fit: no agent is defined by a language, and the kernel is simply the closest steward. AI Agents is 'gap': the kernel can host an agent loop but the definition says nothing about models or tools; ai-engineer should take it."
+        "notes": "The language nodes are partial fits only: the kernel engineer writes runtime code, but language skill belongs to every engineering agent, not to one owner. Judgement: these nodes sit here because the kernel is where language and runtime choice is most visible. AI Agents is parked for ai-engineer. All of this agent's nodes are cross-cutting; none is tied to a milestone in the data, and no roadmap node maps to the kernel milestone."
       },
       {
         "role": "data-engineer",
-        "mission": "Own the perception layer; on an engagement, the owner of the data audit, pipelines and storage the AI system depends on.",
+        "mission": "Own the perception layer: ingestion, normalization, replay and canonical data contracts.",
         "responsibilities": [
-          "Open the engagement by querying the customer's data and untangling its schema",
-          "Define canonical event shapes and data contracts, keeping raw provider data isolated",
-          "Build batch or streaming pipelines that handle failures and upstream schema changes, and validate data before consumers use it",
-          "Choose the data model (star schema, one big table, medallion layers) and keep operational writes out of the warehouse",
-          "Stand up the vector store and the retrieval step that feeds RAG",
-          "Schedule pipelines as DAGs with retries and alerts; move jobs to distributed processing when data outgrows one machine",
-          "Validate replay and live compatibility"
+          "Owned (direct fit): Data Pipelines and Data Engineering Skills, including batch and streaming ingestion that survives failures and schema changes",
+          "Owned (partial fit): SQL, PostgreSQL, NoSQL databases, data modeling, data warehouses, Spark, Airflow, Java or Scala, and vector databases",
+          "Owned: the data audit that opens an engagement, by querying the customer's data and defining canonical schemas",
+          "Owned within RAG: ingestion of the knowledge source and the retrieval feed, meaning embedding, indexing and the store",
+          "Holding until ai-engineer exists: the rest of RAG, meaning retrieval design, context injection and generation",
+          "Holding until security-engineer exists: Data Privacy & Compliance. Keeping raw provider data isolated is this agent's rule; deciding what regulation allows is not its job"
         ],
         "must_have_skills": [
-          "SQL and PostgreSQL",
-          "Data modeling",
-          "Batch and streaming pipelines",
-          "Warehouses",
-          "Spark and Airflow",
-          "Vector databases",
-          "Java/Scala for JVM data stacks"
+          "SQL and relational modeling",
+          "Pipeline design and orchestration",
+          "Schema and data-contract definition",
+          "Warehouse, NoSQL and vector store selection",
+          "Replay and live compatibility"
         ],
         "hands_off_to": [
+          "ai-engineer (proposed)",
+          "security-engineer (proposed)",
           "adapter-specialist",
           "journal-auditor",
-          "qa-regression",
-          "ai-engineer (proposed)",
-          "security-engineer (proposed)"
+          "qa-regression"
         ],
-        "notes": "Primary on 12 nodes, the strongest natural coverage in the registry: 2 direct (Data Pipelines, Data Engineering Skills), 8 partial, mostly M2. Two are 'gap': RAGs (retrieval is data work, generation is not) goes to ai-engineer, and Data Privacy & Compliance goes to security-engineer. The repo's argo-workflows skill is the nearest local instance of pipeline scheduling."
+        "notes": "The strongest match in the registry: direct fits on the pipeline and data-engineering nodes and a broad set of partial fits. Every node it genuinely owns is tied to milestone M2. The partial rating reflects that the agent definition speaks of events, subscriptions and replay, not of warehouses or customer schemas. The RAGs node is recorded in the data as fit gap with data-engineer as primary. That is the split, not a full hand-over: this agent keeps ingestion and the retrieval feed, and ai-engineer takes retrieval design, context injection and generation. Data Privacy & Compliance is only parked here."
       },
       {
         "role": "execution-engineer",
-        "mission": "Own the action layer: command queues, lifecycle states and risk checks before execution.",
+        "mission": "Own the action layer: command queues, lifecycle states and execution routing.",
         "responsibilities": [
-          "Execute tool calls issued by an agent through an explicit command queue with lifecycle states",
-          "Apply a risk check before any side-effecting action runs",
-          "Handle rejections and failures of executed actions explicitly",
-          "Support backend features that carry business logic from request to response"
+          "Owned: command queue handling, execution routing, and fill and rejection handling (repo duty; no roadmap node has this agent as primary)",
+          "Support adapter-specialist on Tools & Functions by executing tool calls with explicit lifecycle states",
+          "Support ai-engineer (proposed) on AI Agents by validating risk before an agent acts",
+          "Support core-architect and kernel-engineer on backend work"
         ],
         "must_have_skills": [
-          "Command queue handling",
+          "Command and queue handling",
           "Explicit lifecycle state machines",
-          "Pre-execution risk validation",
-          "Failure and rejection handling"
+          "Risk checks before execution",
+          "Routing and rejection handling"
         ],
         "hands_off_to": [
           "adapter-specialist",
           "kernel-engineer",
-          "portfolio-reconciler",
-          "journal-auditor"
+          "ai-engineer (proposed)",
+          "qa-regression"
         ],
-        "notes": "Owns no roadmap node as primary. Supporting only: Tools & Functions, AI Agents, Backend Skills, Node.js, Rust, C++, Enterprise Workflow. Its order-lifecycle framing is domain-specific; the reusable idea for FDE work is 'validate risk before execution', which maps well onto gating agent tool calls. Either re-charter it as the agent action/tool-execution layer or accept that it is idle on FDE engagements."
+        "notes": "Primary on no roadmap node. The roadmap has no topic for order or command execution, so this agent is support only on FDE work, and among the least-used supporting agents. Judgement: its natural FDE use is as the place where an agent's tool calls are executed and risk-checked, which fits the roadmap's advice to start with the smallest unit of autonomy. Nothing in the data assigns it that role. No roadmap node maps to the execution milestone."
       },
       {
         "role": "portfolio-reconciler",
-        "mission": "Own the accountability layer: state snapshots and reconciliation between local and external state.",
+        "mission": "Own the accountability layer: state, reconciliation and snapshot APIs.",
         "responsibilities": [
-          "Expose snapshot APIs that a demo frontend or report can read",
-          "Reconcile the system's view of state against the customer's system of record and make drift observable",
-          "Contribute snapshot contracts to API design reviews",
-          "Supply state metrics to observability"
+          "Owned: position and balance state, reconciliation of local against external state, and snapshot contracts (repo duty; no roadmap node has this agent as primary)",
+          "Support core-architect on API design and GraphQL through snapshot APIs",
+          "Support data-engineer on SQL and data modeling",
+          "Support frontend-engineer (proposed) by providing the snapshot contracts a frontend reads"
         ],
         "must_have_skills": [
           "Snapshot contract design",
-          "Reconciliation",
-          "Observable, testable state"
+          "Reconciliation logic",
+          "State modeling"
         ],
         "hands_off_to": [
-          "journal-auditor",
           "core-architect",
-          "frontend-engineer (proposed)"
+          "data-engineer",
+          "frontend-engineer (proposed)",
+          "journal-auditor"
         ],
-        "notes": "Owns no roadmap node as primary. Supporting only: SQL, Data Modeling, APIs Design, GraphQL, Frontend Skills, Observability. It is the most domain-bound agent in the registry (balances, exposure, P&L); the FDE roadmap has no reconciliation topic. Keep it only if the deployed product has ledger-like state."
+        "notes": "Primary on no roadmap node, and the least-used supporting agent in the data. The roadmap has no topic for portfolio state, exposure or P&L. Its only FDE-relevant habit is reconciling local state against an external system, which helps integration work but is not a roadmap node. No roadmap node maps to the portfolio milestone. Judgement: on an FDE engagement outside trading this agent has little to do."
       },
       {
         "role": "journal-auditor",
-        "mission": "Own the memory and audit layer; on an engagement, the owner of what the system remembers and of the trace needed to explain what it did.",
+        "mission": "Own the memory and audit layer: durable journaling, audit trails, replay and recovery.",
         "responsibilities": [
-          "Persist structured, ordered events append-only so any run can be replayed",
-          "Hold agent long-term memory and task-progress state in explicit storage adapters",
-          "Instrument logs, metrics and traces, extended to model outputs and prompt/response quality",
-          "Provide step traces and replay so a failing agent run can be reproduced before it is changed",
-          "Choose a non-relational store only when write throughput, schema flexibility or horizontal scale requires it"
+          "Owned (partial fit): Memory & State, as durable, append-only storage of state that outlives a context window",
+          "Owned (partial fit): Observability, as structured event trails that can be traced and replayed",
+          "Holding until ai-engineer exists: Debugging Agent Logic. The journal supplies the trace and the replay; reading an agent's reasoning to find the fault is ai-engineer work",
+          "Keep audit trails that security-engineer (proposed) can use as governance and compliance evidence"
         ],
         "must_have_skills": [
-          "Append-only journaling and replay",
-          "Audit trails",
-          "Observability instrumentation",
-          "Storage adapter design",
-          "NoSQL store selection"
+          "Append-only event journaling",
+          "Replay and recovery",
+          "Audit trail design",
+          "Structured logging and tracing"
         ],
         "hands_off_to": [
-          "infra-release",
-          "qa-regression",
           "ai-engineer (proposed)",
-          "security-engineer (proposed)"
+          "security-engineer (proposed)",
+          "infra-release",
+          "data-engineer"
         ],
-        "notes": "Primary on 4 nodes, all M6. Memory & State, Observability and NoSQL DBs are partial fits. Debugging Agent Logic is 'gap': the journal supplies trace and replay, but interpreting an agent's reasoning needs ai-engineer. The replay rule is the repo's best existing asset for AI-lab work."
+        "notes": "All of this agent's nodes are tied to milestone M6. The partial fits are real: a journal is a sound basis for agent memory and for observability. They are partial because the definition covers neither metrics and alerting nor what an agent should remember. Debugging Agent Logic is only parked here."
       },
       {
         "role": "adapter-specialist",
-        "mission": "Own the external integration layer; on an engagement, the owner of the Delta and the last mile.",
+        "mission": "Own the external integration layer: provider adapters, boundary normalization and failure handling.",
         "responsibilities": [
-          "Build the custom connections between the product and this customer's systems, with provider logic kept in the adapter",
-          "Wrap legacy databases, ERPs and third-party products behind stable interfaces instead of replacing them",
-          "Normalize payloads and translate formats before data reaches the core; bridge authentication between systems",
-          "Expose customer databases and APIs to agents as tool schemas or MCP servers",
-          "Wrap each model provider behind an adapter and compare providers on capability, cost, latency, licensing and privacy terms",
-          "Implement retries, failure handling and health checks for every external dependency",
-          "Map the customer's approvals, handoffs and existing tools so integrations fit inside them"
+          "Owned (direct fit): Integration Engineering and Last-Mile Integration, connecting the product to this customer's systems, data sources and workflows",
+          "Owned (partial fit): Working with Legacy Systems, by wrapping old systems behind adapters instead of replacing them",
+          "Owned (partial fit): Tools & Functions and MCP, as adapters that expose customer systems to a model through stable schemas",
+          "Owned (partial fit): Choosing Model Providers, by keeping each provider behind an adapter so the choice stays reversible",
+          "Owned (partial fit): the Delta and Enterprise Workflow, as the technical side of fitting the product to how the customer works",
+          "Holding until security-engineer exists: Authentication and API Security. The adapter implements the bridge; it does not choose the scheme or test it against attack",
+          "Maintain retries, failure handling and health-checks for every external dependency"
         ],
         "must_have_skills": [
-          "Integration engineering",
-          "Legacy system wrapping",
+          "API and protocol integration",
           "Payload normalization",
-          "Tool and MCP server implementation",
-          "Provider adapter design",
-          "Retry and health-check design"
+          "Retry and failure handling",
+          "Legacy system interfaces",
+          "Tool schema and MCP server design",
+          "Provider contract maintenance"
         ],
         "hands_off_to": [
+          "security-engineer (proposed)",
           "data-engineer",
           "core-architect",
-          "infra-release",
-          "security-engineer (proposed)",
-          "ai-engineer (proposed)"
+          "execution-engineer",
+          "ai-engineer (proposed)",
+          "infra-release"
         ],
-        "notes": "Primary on 11 nodes: 2 direct (Last-Mile Integration, Integration Engineering), 7 partial, 2 'gap' (API Security, Authentication, both for security-engineer). The roadmap says integration is where most technical difficulty in real AI deployments lives, so this is the most FDE-shaped agent in the registry. It is also the most common supporting agent."
+        "notes": "With data-engineer and infra-release, it carries most of the genuine FDE coverage. The integration nodes are direct fits, and its partial fits are close to the agent's definition. Delta and Enterprise Workflow are the weakest of them: both have a workflow and people side the adapter does not cover. Judgement: that side belongs with engagement-lead, although the data proposes no role for those nodes. Authentication and API Security are only parked. It is one of the most frequent supporting agents in the data."
       },
       {
         "role": "plugin-specialist",
-        "mission": "Own the extension layer for domain logic without changing the core contract; in the FDE mapping it is the default parking place for frontend and LLM work.",
+        "mission": "Own the extension layer for domain logic without changing the core contract.",
         "responsibilities": [
-          "Package domain logic, including model-backed features, as registry-compatible plugins that do not bypass core contracts",
-          "Keep default parameters, including prompt templates and model settings, separate from runtime overrides",
-          "Validate plugin behaviour with contract tests",
-          "Calibrate at runtime, including caching and batching settings for inference",
-          "Until new roles exist, steward frontend and prompt work as plugins and flag that it lacks the skills"
+          "Owned: indicator, pattern, signal and report plugins, runtime calibration and plugin registry compatibility (repo duty; no roadmap node is a direct or partial fit)",
+          "Holding until ai-engineer exists: LLM Fundamentals, Prompt Engineering, Context Engineering, Prompt Management, the AI Engineering Skills umbrella and Inference Optimization",
+          "Holding until frontend-engineer exists: Frontend Skills, HTML, CSS, JavaScript, JavaScript / TypeScript and React",
+          "Offer the plugin registry as the place where model-facing features and frontends plug in, so the proposed roles do not touch the core"
         ],
         "must_have_skills": [
-          "Plugin registry compatibility",
-          "Contract testing of extensions",
-          "Runtime calibration",
-          "Separation of defaults from overrides"
+          "Plugin registry and contract tests",
+          "Keeping default parameters separate from runtime overrides",
+          "Domain logic as extensions"
         ],
         "hands_off_to": [
-          "frontend-engineer (proposed)",
           "ai-engineer (proposed)",
-          "qa-regression",
-          "core-architect"
+          "frontend-engineer (proposed)",
+          "core-architect",
+          "qa-regression"
         ],
-        "notes": "Primary on 12 nodes and every one is 'gap': 6 frontend, 6 LLM. It is the only agent with zero direct or partial ownership. The 'ML features' and 'report plugins' phrases in its description are the thin thread that put these nodes here; it was written for indicators and signals. If the two proposed roles are created it owns nothing as primary and returns to pure support."
+        "notes": "Every roadmap node with plugin-specialist as primary has fit gap. It is the registry's second parking place after orchestrator, for a different reason: prompts, model features and frontends are extensions, so they were mapped to the extension layer. The agent's definition mentions ML features and reports, which is the only link. It does not cover LLMs, prompts or browsers. Once ai-engineer and frontend-engineer exist, this agent has no FDE roadmap node of its own and returns to its repo duty."
       },
       {
         "role": "qa-regression",
-        "mission": "Own project quality gates; on an engagement, the owner of acceptance evidence, from unit tests to the customer's UAT.",
+        "mission": "Own the project quality gates: unit-tests, contract-tests, regression-tests, smoke-tests and milestone acceptance validation.",
         "responsibilities": [
-          "Prepare UAT scripts and acceptance criteria and support the customer's testers",
-          "Run unit, contract, regression and smoke checks and fail the milestone if contract tests fail",
-          "Run eval suites as regression checks against a golden dataset once ai-engineer has built them",
-          "Review AI-generated code before it is accepted, preferring real behaviour checks over mocks",
-          "Supply eval evidence that skeptical stakeholders can inspect"
+          "Owned (partial fit): UAT, by preparing test scripts and acceptance criteria and recording the customer's result as QA evidence",
+          "Owned: unit-tests, contract-tests, regression-tests and smoke-tests for every subsystem (repo duty)",
+          "Holding until ai-engineer exists: Building Eval Pipelines. Running an eval as a regression check fits this agent; building the golden dataset and the grading does not",
+          "Review AI-generated code through the same gates as any other change"
         ],
         "must_have_skills": [
-          "Unit and contract testing",
-          "Regression and smoke testing",
-          "Acceptance criteria and UAT",
-          "Milestone signoff validation",
-          "Review of generated code"
+          "Test design across unit, contract, regression and smoke levels",
+          "Acceptance criteria writing",
+          "Preferring real behavior checks over mock-only assertions",
+          "Milestone sign-off evidence"
         ],
         "hands_off_to": [
           "validator",
-          "infra-release",
           "ai-engineer (proposed)",
-          "engagement-lead (proposed)"
+          "engagement-lead (proposed)",
+          "infra-release"
         ],
-        "notes": "Primary on 3 nodes, but support on more nodes than almost any other agent. UAT is a partial fit (M7). Building Eval Pipelines and Vibe Coding are 'gap': QA can run and gate an eval but the definition has nothing on golden datasets or step-level grading of model reasoning. Evals are one of the three FDE job phases, so this gap is serious."
+        "notes": "Primary on few nodes, all tied to milestone M7, but the most frequent supporting agent in the data by a clear margin. That is the right shape for a QA role. UAT is a partial fit because the roadmap's UAT is run by the customer's own team and the agent definition has no customer in it. Eval pipelines are only parked: a deterministic regression suite and a graded eval of model reasoning are different things, and the repo has no eval gate."
       },
       {
         "role": "infra-release",
-        "mission": "Own deployability and release confidence; on an engagement, the owner of the full deployment lifecycle into the customer's cloud and of Day 2.",
+        "mission": "Own deployability and release confidence: deployment validation, health-checks, rollback readiness and release sign-off.",
         "responsibilities": [
-          "Own deployment from infrastructure to live release without handing off, with smoke validation before every release",
-          "Package the solution in containers and deploy it to the customer's AWS, Azure or GCP estate, with environment assumptions written down",
-          "Define infrastructure in version-controlled configuration and change it only through version control",
-          "Roll out new versions gradually, confirm health checks, and keep rollback ready",
-          "Run CI, pull requests and releases through the repo's platform skills",
-          "Monitor the live system, fix unanticipated edge cases and act on user feedback after launch",
-          "Read logs and manage services on the Linux hosts in the customer's environment"
+          "Owned (direct fit): DevOps Skills, taking a system from infrastructure through to a live release",
+          "Owned (partial fit): cloud platforms (AWS, Azure, GCP), Terraform, Docker, containers and Kubernetes",
+          "Owned (partial fit): Day 2 Operations, keeping the live system healthy after launch",
+          "Owned (partial fit): Git & GitHub, Linux Skills and Go, as the working tools of release engineering",
+          "Holding until security-engineer exists: DevSecOps. The pipeline is this agent's; the security controls placed in it are not",
+          "Holding until ai-engineer exists: MLOps. Deploying a model service fits; versioning data and models and watching for degradation does not",
+          "Deploy through GitOps only, with smoke-tests before any release"
         ],
         "must_have_skills": [
-          "DevOps and CI/CD",
-          "Docker, containers, Kubernetes",
-          "AWS, Azure, GCP",
-          "Terraform",
-          "Linux",
-          "Git and hosted collaboration",
-          "Health checks, smoke tests, rollback",
-          "Day 2 operations"
+          "Cloud platform deployment",
+          "Containers and Kubernetes",
+          "Infrastructure as code",
+          "CI and release pipelines",
+          "Health-checks, smoke-tests and rollback",
+          "Git workflow and Linux"
         ],
         "hands_off_to": [
-          "qa-regression",
-          "validator",
-          "journal-auditor",
           "security-engineer (proposed)",
-          "ai-engineer (proposed)"
+          "ai-engineer (proposed)",
+          "qa-regression",
+          "journal-auditor",
+          "adapter-specialist"
         ],
-        "notes": "Primary on 19 nodes, the largest load of any agent. 1 direct (DevOps Skills), 12 partial, 6 'gap'. The gaps are DevSecOps (security-engineer), MLOps, and four coding tools (Codex, Cursor, OpenClaw, OpenCode) that landed here as developer tooling and belong with ai-engineer. The repo's concrete instances are the argocd, argo-workflows, forgejo-api, forgejo-actions and forgejo-workflow skills: GitOps on a k3s cluster through Forgejo, not GitHub, public cloud or Terraform, which is why most cloud nodes are only partial."
+        "notes": "Primary on more genuinely owned nodes than any other agent, and on almost the whole cloud and DevOps cluster. Only DevOps Skills is a direct fit. The cloud and container nodes are partial because the definition speaks of deployment validation and release gates, not of building in a customer's cloud estate, and because this repo's platform is one fixed GitOps cluster. Git, Linux and Go are shared skills assigned here by convention; they are partial fits owned by this agent, and the assignment is judgement, not a strong fit. DevSecOps and MLOps are only parked."
       },
       {
         "role": "docs-maintainer",
-        "mission": "Keep documentation aligned with code and milestones; on an engagement, the owner of everything the customer needs to operate and extend the system after the FDE leaves.",
+        "mission": "Keep project documentation aligned with code and milestones.",
         "responsibilities": [
-          "Write the runbooks and onboarding guides the customer needs after handover",
-          "Record architecture decisions and keep design documents and API documentation accurate",
-          "Keep milestone documentation synchronized with what was actually delivered",
-          "Draft executive updates that lead with value delivered and pair each risk with a decision, for engagement-lead to present",
-          "Record which provider services and environment assumptions a deployment depends on"
+          "Owned (direct fit): Technical Writing, meaning architecture documents, runbooks and onboarding that reflect reality",
+          "Owned: milestone documentation and the repo narrative (repo duty)",
+          "Holding until engagement-lead exists: Communication and Executive Reporting. This agent can draft the written update; it does not face the customer or decide what the executive needs to hear",
+          "Write the handover documents the customer's team keeps after the engagement"
         ],
         "must_have_skills": [
-          "Technical writing",
-          "Runbooks and onboarding guides",
-          "Architecture decision records",
-          "Writing for non-technical readers"
+          "Clear technical writing",
+          "Runbook and onboarding authoring",
+          "Keeping documents in step with code",
+          "Writing for a named audience"
         ],
         "hands_off_to": [
           "engagement-lead (proposed)",
           "core-architect",
-          "infra-release",
-          "the customer's operations team"
+          "infra-release"
         ],
-        "notes": "Primary on 4 nodes. Technical Writing is a direct fit. From X to FDE, Communication and Executive Reporting are 'gap': the agent writes repository documents, it does not speak with a VP or manage an account, so these belong to engagement-lead."
+        "notes": "Technical Writing is a direct fit, and this agent is a frequent supporting agent. Communication and Executive Reporting are only parked: both are about talking with non-technical people at the customer, which writing repo documents does not cover. The fit not-applicable nodes, From X to FDE and FDE Tiers, are listed against this agent in the data only because they need a holder. They are career guidance for a learner, not engagement duties, and this charter takes no responsibility from them."
       }
     ],
     "proposed_roles": [
       {
         "role": "engagement-lead",
-        "mission": "Own the customer relationship and the business half of the FDE job: embed with the customer, find where AI creates real value, and keep the people who approve, adopt and fund the system informed and convinced.",
+        "mission": "Own the customer relationship and the business side of the FDE job: embed with the customer, find where AI creates real value, and keep the people who approve, adopt and fund the system informed.",
         "responsibilities": [
-          "Embed with customer teams: join their channels and standups, map workflows and bottlenecks",
-          "Sit with the teams doing the work and record where practice differs from the described process, the trusted data source and first-week edge cases",
-          "Decide where AI can create value and where it cannot, and tell the customer when AI is the wrong answer",
-          "Quantify expected value in cost, productivity, revenue or risk terms without overselling",
-          "Identify skeptics early and bring them eval evidence; set expectations before each demo; escalate blockers immediately",
-          "Explain what the AI can and cannot do to non-technical decision makers, with token cost and latency alongside ROI",
-          "Deliver executive updates: value first, risks paired with decisions, milestones tied to business outcomes",
-          "Choose the target FDE tier for the engagement and staff the skill mix to match"
+          "Embed with customer teams, map their workflows and bottlenecks, and decide where AI can create value and where it cannot",
+          "Run discovery: identify the problem, document the current state, define success and set realistic expectations",
+          "Gather requirements by observing the work, not only by asking how it is done",
+          "Quantify expected value in business terms without overselling, and tie engineering decisions to the outcome they serve",
+          "Manage stakeholders: identify skeptics early, set expectations before each demo, escalate blockers",
+          "Explain to non-technical decision makers what the AI can and cannot do",
+          "Run the product feedback loop: watch how the delivered system is used and feed the gaps back to orchestrator as tasks",
+          "Deliver executive reporting, value first"
         ],
         "must_have_skills": [
-          "Requirements gathering by observation",
+          "Discovery and requirements gathering",
           "Stakeholder management",
           "Communication with non-technical decision makers",
           "Business acumen",
           "ROI quantification",
           "Executive reporting",
-          "Embedded working"
+          "Working embedded in a customer's organization"
         ],
         "hands_off_to": [
           "orchestrator",
           "core-architect",
           "docs-maintainer",
-          "qa-regression"
+          "qa-regression",
+          "ai-engineer (proposed)"
         ],
-        "notes": "Takes over 11 gap nodes currently parked on orchestrator (6), core-architect (2) and docs-maintainer (3). No near-duplicate names needed merging; the data uses 'engagement-lead' consistently. 5 of the 11 are core for the consulting tier's customer-delivery work, and software engineers are flagged on 8 of them. Much of this role is human, in-the-room work; an agent in this seat mostly prepares, records and tracks rather than replaces the person."
+        "notes": "Takes over the gap nodes parked on orchestrator (the largest share), core-architect and docs-maintainer. Almost all of them are rated core for the consulting tier by this mapping, and more than half of the nodes the mapping flags for software engineers land here. It includes the Introduction and Roles & Responsibilities nodes, which describe the whole FDE job; judgement: they are assigned here because the part of that job the registry lacks most is the customer-facing part. Much of this role is human work. Judgement: an agent can prepare discovery notes, value estimates and report drafts, but the relationship itself needs a person, so this role may be a human seat with agent support and not a fully autonomous agent. The repo has no customer-acceptance gate for it to work against. It takes no duty from the career-guidance nodes."
       },
       {
         "role": "frontend-engineer",
-        "mission": "Build functional browser frontends so an engagement can show an end-to-end demo or working prototype without waiting on a separate frontend team.",
+        "mission": "Build functional browser frontends so an engagement can show a working end-to-end application without waiting on another team.",
         "responsibilities": [
-          "Build the user-facing part of a demo or prototype that the customer can interact with in a browser",
-          "Structure pages and forms in HTML and lay them out responsively with CSS",
-          "Implement interactions, DOM updates and API calls in JavaScript or TypeScript",
-          "Compose the interface from React components that own their state and rendering",
-          "Use TypeScript types to catch errors at compile time",
-          "Consume snapshot and API contracts without reaching past them into the core"
+          "Build the user-facing part of a demo or prototype that the customer can use in a browser",
+          "Structure pages in HTML and lay them out with CSS",
+          "Implement interaction and API calls in JavaScript or TypeScript",
+          "Compose the interface from React components",
+          "Read data only through snapshot and API contracts, never by reaching into the core"
         ],
         "must_have_skills": [
           "HTML",
           "CSS",
           "JavaScript and TypeScript",
           "React",
-          "Browser API integration"
+          "Calling backend APIs from the browser"
         ],
         "hands_off_to": [
           "core-architect",
@@ -4746,29 +4743,29 @@
           "qa-regression",
           "infra-release"
         ],
-        "notes": "Takes over 6 gap nodes, all currently parked on plugin-specialist. No names merged. The taxonomy already defines a project:frontend label with no agent behind it, so this role fills an existing hole rather than adding a concept. Priority is tier-dependent: Frontend Skills and JS/TS are core only for consulting; most of the cluster is situational for enterprise software."
+        "notes": "Takes over the gap nodes parked on plugin-specialist for frontend work; every one of its nodes comes from that single agent. The taxonomy already has a project:frontend label with no agent behind it, so this role fills an existing hole. Priority depends on the target tier: this mapping rates the frontend umbrella and JavaScript / TypeScript core for consulting only, and most of the cluster situational for enterprise software. Scope is browser-side. Node.js stays with kernel-engineer as a partial fit; the JavaScript / TypeScript node also mentions server code, and that part should follow Node.js. The scope line is judgement."
       },
       {
         "role": "ai-engineer",
-        "mission": "Own the LLM and agent layer: turn a model into a feature that runs reliably inside the customer's infrastructure, measured by evals and expanded one proven step at a time.",
+        "mission": "Own the model and agent layer: turn a model into a feature that works reliably inside the customer's environment, proven by evals and expanded one proven step at a time.",
         "responsibilities": [
           "Explain model limits and design around hallucination, context length and latency",
-          "Write, version and test prompts as code; re-verify them when the model version changes",
-          "Decide what goes into the model's context and combine prompts, retrieval and memory into one strategy",
-          "Build the RAG generation path on top of data-engineer's retrieval",
-          "Choose the agent pattern and build the agent as one orchestrating call with tool calls, starting at the smallest unit of autonomy",
-          "Assemble the golden dataset, grade each step a skilled human would take, and automate the eval",
-          "Trace reasoning steps and tool calls to locate and reproduce agent failures",
-          "Reduce inference cost and latency with caching, batching, quantized or distilled models after confirming quality holds",
+          "Write, version and test prompts as code, and re-test them when the model changes",
+          "Decide what goes into the model's context, combining prompts, retrieval and memory",
+          "Own the model-facing part of RAG: retrieval design, context injection and generation, on top of the ingestion and retrieval feed that data-engineer keeps",
+          "Choose the agent pattern, build the agent with tool calls, and use multiple agents only where one would be overwhelmed",
+          "Build eval pipelines: assemble the golden dataset, grade each step and automate the run",
+          "Debug agent logic by tracing reasoning steps and tool calls from the journal",
+          "Reduce inference cost and latency after confirming quality holds",
           "Version data and models and monitor the served model for degradation",
-          "Set the team's use of AI coding tools, including provider-agnostic options for restricted customer environments, with review before acceptance"
+          "Set the team's practice for AI coding tools, including review before generated code is accepted"
         ],
         "must_have_skills": [
           "LLM fundamentals",
           "Prompt engineering and prompt management",
           "Context engineering",
-          "RAG",
-          "Agent architectures",
+          "RAG design",
+          "Agent and multi-agent architecture",
           "Eval pipeline construction",
           "Agent debugging",
           "Inference optimization",
@@ -4776,33 +4773,33 @@
           "AI coding tools"
         ],
         "hands_off_to": [
-          "adapter-specialist",
           "data-engineer",
+          "adapter-specialist",
           "journal-auditor",
           "qa-regression",
           "infra-release",
-          "validator"
+          "validator",
+          "security-engineer (proposed)"
         ],
-        "notes": "Takes over 17 gap nodes, the largest gap cluster, scattered today across plugin-specialist (6), infra-release (5), qa-regression (2), core-architect, kernel-engineer, data-engineer and journal-auditor (1 each). No names merged. 13 of the 17 are core for the AI-lab tier. Adjacent nodes that stay with existing owners at partial fit: Tools & Functions, MCP, Gemini and Choosing Model Providers (adapter-specialist), Memory & State (journal-auditor), Vector DBs (data-engineer), Multi-Agents and Claude Code (orchestrator). The five coding-tool nodes could instead be a shared team practice; they are here only because the data assigns them here."
+        "notes": "The largest gap cluster by a wide margin, and the most scattered: its nodes are parked on orchestrator, plugin-specialist, core-architect, kernel-engineer, data-engineer, qa-regression, journal-auditor and infra-release. Most are rated core for the AI-lab tier by this mapping. RAG is split, not transferred whole: data-engineer keeps ingestion and the retrieval feed. Tools & Functions, MCP, Memory & State and Vector DBs stay with adapter-specialist, journal-auditor and data-engineer as partial fits, so this role depends on those agents. The coding-tool nodes (Claude Code, Codex, Cursor, Gemini, OpenClaw, OpenCode and the Vibe Coding umbrella) are treated as one cluster. Judgement: they are a shared team practice more than one role's property, and ai-engineer is their steward, not their sole user. The repo has no eval gate; this role needs one."
       },
       {
         "role": "security-engineer",
-        "mission": "Own security, privacy and governance across the engagement so they are built in during delivery instead of checked at the release gate.",
+        "mission": "Own security, privacy and governance across the engagement, so they are built in during delivery and not only checked at the release gate.",
         "responsibilities": [
-          "Add security scanning and dependency vulnerability checks to CI and move secrets into managed handling",
-          "Choose and implement authentication for each user and system, kept separate from authorization",
-          "Enforce authentication, authorization, rate limiting and input validation on every exposed API, and test against injection and replay",
-          "Identify which regulations apply to the customer's industry and geography",
-          "Decide and enforce what personal or sensitive data may go to third-party model APIs, what is stored and for how long",
-          "Test the AI system for prompt injection, model abuse and data leakage through outputs",
-          "Define acceptable use with the customer, document model risk and explainability, and monitor for bias or harmful outputs",
-          "Hand the validator a checklist it can enforce as gate evidence"
+          "Add security scanning and secrets handling to the delivery pipeline",
+          "Choose the authentication scheme for each user and system, and keep it separate from authorization",
+          "Protect every exposed API with authentication, authorization, rate limiting and input validation",
+          "Identify which regulations apply, and decide what personal or sensitive data may be stored or sent to third-party model APIs",
+          "Test the AI system for prompt injection, misuse and data leakage through outputs",
+          "Define acceptable use with the customer and document model risk",
+          "Give the validator a checklist it can enforce as gate evidence"
         ],
         "must_have_skills": [
           "Authentication and API security",
           "DevSecOps pipeline controls",
           "Secrets management",
-          "Privacy regulation (GDPR, CCPA, HIPAA)",
+          "Privacy regulation",
           "AI-specific threat testing",
           "AI governance"
         ],
@@ -4813,125 +4810,176 @@
           "data-engineer",
           "journal-auditor"
         ],
-        "notes": "Takes over 6 gap nodes parked on adapter-specialist (2), validator (2), infra-release (1) and data-engineer (1). No names merged. 5 of the 6 are core for the enterprise-software tier. The taxonomy has a type:security label but no project label and no agent for it. Two of these nodes (AI Governance, Data Privacy & Compliance) are flagged as gaps for software engineers, not for consultants or PMs."
+        "notes": "Takes over the gap nodes parked on adapter-specialist, validator, infra-release and data-engineer. Almost all are rated core for the enterprise-software tier by this mapping. The taxonomy has a type:security label but no project label, no agent and no gate for security. AI Governance and Data Privacy & Compliance are flagged by the mapping for software engineers, not for consultants or product managers. Judgement: the governance part overlaps with engagement-lead, because acceptable use is agreed with the customer; security-engineer writes it and engagement-lead negotiates it."
       }
     ],
     "engagement_raci": [
       {
-        "stage": "1. Discovery and scoping",
-        "description": "Embed with customer teams, observe how work is really done, identify the problem and the Delta, define success, quantify expected value, and publish a risk-first sequence of tasks.",
+        "stage": "Discovery and scoping",
+        "description": "Embed with the customer's teams, observe how the work is really done, name the Delta, define success, estimate value, choose the model provider and agree a risk-first sequence of work. engagement-lead (proposed) does the customer-facing work. core-architect is accountable because it defines milestone scope and owns the scoping and tradeoff nodes; adapter-specialist is responsible for the Delta, the workflow fit and the provider choice. orchestrator and docs-maintainer only hold customer-facing nodes for engagement-lead, so they are consulted.",
         "responsible": [
           "engagement-lead (proposed)",
-          "orchestrator",
-          "core-architect"
+          "adapter-specialist"
         ],
-        "accountable": "engagement-lead (proposed); orchestrator until the role exists",
+        "accountable": "core-architect",
         "consulted": [
-          "data-engineer",
-          "adapter-specialist",
-          "security-engineer (proposed)",
-          "ai-engineer (proposed)"
+          "orchestrator",
+          "docs-maintainer",
+          "data-engineer"
         ],
         "informed": [
-          "docs-maintainer",
-          "qa-regression",
-          "validator"
+          "validator",
+          "qa-regression"
         ],
         "roadmap_node_ids": [
-          "hO7BCDFmbvQVcgM7W2t9S",
-          "s4Kooj99igkE02P-D-dAU",
-          "KGT-rraH93uw_e9L6Lcyy",
+          "PBtnaTE_5AMOa5mxbhoT2",
           "YNaf7swqsvYaXRK6uevdv",
+          "KGT-rraH93uw_e9L6Lcyy",
+          "s4Kooj99igkE02P-D-dAU",
+          "hO7BCDFmbvQVcgM7W2t9S",
+          "L76T2X7AFpVtpMF9CjBJo",
+          "bE7j2U28V8Vf9OKHBqLwW",
+          "kyHwTMFBQxbHrGBcv3q0O",
+          "iaNbLDFrEDYEKwpkGFWts",
           "3KTzi-jLNFLvVKtvplMgZ",
           "c8dBwWaKLiW6X2HWfmVJt",
           "KqQHfy1Z8w-v8p73QkvG5",
           "eKUy2q5cGskmcg-sAAtYW",
-          "kyHwTMFBQxbHrGBcv3q0O",
-          "bE7j2U28V8Vf9OKHBqLwW",
-          "aZCmG5rYJgSGnwTNouNvy",
+          "8uLQLnTJCWJt90ir-Nemz",
           "71RdAONPBwnQRWa9kWeit"
         ],
-        "exit_gate": "No test gate applies. Exit when every task carries project, milestone and priority labels and has left phase:discovery with scope, affected subsystem, milestone and verification plan recorded; validator confirms the milestone scope is defined."
+        "exit_gate": "No test gate applies. Exit when every task has project, milestone, priority and type labels and has left phase:discovery with scope, affected subsystem, milestone and verification plan recorded. Missing gate: the repo has no gate for customer agreement on success criteria or on the value estimate."
       },
       {
-        "stage": "2. Data audit",
-        "description": "Query the customer's data directly, untangle the existing schema, name the trusted source, and settle what data may be stored or sent to model APIs.",
+        "stage": "Engineering baseline and design",
+        "description": "Settle the language, repository workflow, working environment, backend structure and API contracts before feature work starts, and set how the team uses AI coding tools. kernel-engineer and infra-release are responsible for the language and tooling nodes they own. ai-engineer (proposed) sets coding-tool practice; orchestrator only holds those nodes and is consulted.",
         "responsible": [
-          "data-engineer"
+          "kernel-engineer",
+          "infra-release",
+          "ai-engineer (proposed)"
+        ],
+        "accountable": "core-architect",
+        "consulted": [
+          "orchestrator",
+          "qa-regression",
+          "execution-engineer"
+        ],
+        "informed": [
+          "docs-maintainer",
+          "validator"
+        ],
+        "roadmap_node_ids": [
+          "aqrK4e6B8LFvFimKoqCNF",
+          "kK16boEALRDQdRmFRphso",
+          "3HkClnguwCyjVTRVV4c98",
+          "NN_45roxRWVB2NYUmdZuN",
+          "nRqHDTqV9C0D7JdA-zcWR",
+          "ODruinJ00ZWpBlszIZX69",
+          "aOVpood08EcWfHsvg1H6n",
+          "O5jddHR_1FuQstAzf2Fna",
+          "KfMUR-vU8CHyef0HQOIdg",
+          "bUJu0cW5BvXxyjM59PK2x",
+          "8101s5MaG8KQ-EIOQcHLS",
+          "CruESa0Ir9fSbxyX3ny13",
+          "gjPK-grobmB5pB0vc_Ckj",
+          "JTLV9lLF1fKj-8aW_R-hj",
+          "5wYiyIOLCEUmAz5Sr108f",
+          "i-0fMVk1wvTcwks-9Nzq7",
+          "zfl9PVZgX4yvf9TxCFnEZ",
+          "dDD668SrlaZzoAD0mWBcn",
+          "OmVYSzwXgYlMG2xz1FsyW"
+        ],
+        "exit_gate": "unit-tests green on the project skeleton; contract-tests exist for every API contract defined in this stage; design phase closed with the affected contract or boundary recorded. AI-generated code passes the same gates as any other change; the repo has no separate gate for it and needs none."
+      },
+      {
+        "stage": "Data audit and data foundation",
+        "description": "Query the customer's data directly, untangle the existing schema, define canonical schemas, build the pipelines, choose the stores including the vector store, and settle what data may be stored or sent to model APIs. data-engineer owns the data nodes and is both responsible and accountable. security-engineer (proposed) owns the privacy decision, which data-engineer only holds today.",
+        "responsible": [
+          "data-engineer",
+          "security-engineer (proposed)"
         ],
         "accountable": "data-engineer",
         "consulted": [
           "adapter-specialist",
-          "security-engineer (proposed)",
           "journal-auditor",
-          "engagement-lead (proposed)"
+          "core-architect",
+          "portfolio-reconciler"
         ],
         "informed": [
-          "core-architect",
           "orchestrator",
-          "docs-maintainer"
+          "docs-maintainer",
+          "infra-release"
         ],
         "roadmap_node_ids": [
-          "W6pvQiVX7pxa_rRZXe-3b",
           "KlbUf_q8hMxia5UxLOY3G",
-          "gKyndvPYk8SViQuX4x6Wl",
           "MzzUMMuXQc-C7_9UkLV-4",
+          "tEXMziuU8UFl2Er5LoJvD",
+          "gKyndvPYk8SViQuX4x6Wl",
+          "wuE44lXPOAuQcMxn45pby",
+          "W6pvQiVX7pxa_rRZXe-3b",
           "Hh1n8Bu06WCntZqRLvGA1",
-          "5flayikfLHbQdXQdN3acM",
+          "ZBqPYTyF-o4RLeuhbtCuj",
+          "WRmM6EHABFNhkcbsDs-Ho",
+          "qizDxdlyDmdlatQIAKyuE",
+          "wsxosek5h-zD79jIRvB3q",
           "pW5xKU794I8nzrMNFFQB3"
         ],
-        "exit_gate": "contract-tests: canonical event schemas and data contracts are written and pass against sampled customer data (M2 scope); design phase closed."
+        "exit_gate": "contract-tests pass for canonical schemas and data contracts; integration-tests pass for the pipelines, including replay and live compatibility; milestone-gate M2 signed off here. Missing gate: the repo has no gate for privacy or compliance evidence."
       },
       {
-        "stage": "3. Prototype at the smallest unit of autonomy",
-        "description": "Ship an early working feature the customer can use: one orchestrating model call with a few tools, prompts and context strategy, behind a functional demo frontend.",
+        "stage": "Prototype at the smallest unit of autonomy",
+        "description": "Ship an early working feature the customer can use: prompts, a context strategy, RAG, a first agent with durable state, and a functional browser frontend. ai-engineer (proposed) and frontend-engineer (proposed) do the build. journal-auditor is responsible for Memory & State, which it owns. data-engineer is responsible although it owns no node in this stage, for one concrete reason: under the RAG split it keeps ingestion and the retrieval feed that the prototype reads. core-architect is accountable for keeping the prototype outside the sealed core. plugin-specialist, kernel-engineer and orchestrator only hold nodes for the proposed roles and are consulted.",
         "responsible": [
           "ai-engineer (proposed)",
           "frontend-engineer (proposed)",
-          "kernel-engineer",
-          "plugin-specialist"
+          "journal-auditor",
+          "data-engineer"
         ],
         "accountable": "core-architect",
         "consulted": [
-          "adapter-specialist",
-          "data-engineer",
-          "engagement-lead (proposed)",
-          "execution-engineer"
+          "plugin-specialist",
+          "kernel-engineer",
+          "orchestrator",
+          "engagement-lead (proposed)"
         ],
         "informed": [
           "qa-regression",
-          "orchestrator",
+          "adapter-specialist",
           "docs-maintainer"
         ],
         "roadmap_node_ids": [
-          "8uLQLnTJCWJt90ir-Nemz",
-          "10CJpvB1Dl1SFN0jrPGpB",
-          "axvABWpvFn6jGhtVX5YIb",
+          "aZCmG5rYJgSGnwTNouNvy",
           "GvXo2Bw1nRqSWyT96b9m_",
           "h_8qnxjz9gVgCoezlHEvO",
+          "MbW7Q4Zde_b9GzW52oH5D",
+          "tTTDizQfuACFUoAAsTCt1",
           "otaIXT7IDshdXJxrPZtqr",
-          "vP-x_VlFL5ysVUVTuRXhS",
+          "axvABWpvFn6jGhtVX5YIb",
+          "10CJpvB1Dl1SFN0jrPGpB",
+          "pDB2w6qDVFY9FFoqCX66K",
+          "x1ssHdRyrjE09dAIGJDS3",
           "CNTtsgHntKdMsM7FgrrB8",
-          "_eDNhYepoGg5xEtVP9vCQ",
-          "ODruinJ00ZWpBlszIZX69",
-          "OmVYSzwXgYlMG2xz1FsyW"
+          "7KtMQnYE-0WC3gQtbgUbH",
+          "rF75dtVrADi7BRHwzO16V",
+          "4Sapys7HLhU28PMQ3jkqt",
+          "U1yJGtIH4MgMqmbHS_wKf",
+          "_eDNhYepoGg5xEtVP9vCQ"
         ],
-        "exit_gate": "unit-tests and smoke-tests green on the prototype path; customer demo held with expectations set beforehand."
+        "exit_gate": "unit-tests and smoke-tests green on the prototype path; contract-tests green for any plugin registered. Missing gates: the repo has no eval gate, so prototype quality is unmeasured at this point, and no gate for a customer demo. No milestone is signed off here: Memory & State belongs to M6, which is signed off at the hardening stage."
       },
       {
-        "stage": "4. Integration and last mile",
-        "description": "Connect the prototype to the customer's real systems: adapters over legacy systems, bridged authentication, pipelines into the processing layer, tools and MCP servers over customer data.",
+        "stage": "Integration and last mile",
+        "description": "Connect the prototype to the customer's real systems: adapters over legacy systems, tools and MCP servers over customer data, bridged authentication and protected APIs. adapter-specialist owns the integration nodes and is both responsible and accountable. security-engineer (proposed) owns Authentication and API Security, which adapter-specialist only holds today. execution-engineer is consulted on executing tool calls.",
         "responsible": [
           "adapter-specialist",
-          "data-engineer",
-          "execution-engineer"
+          "security-engineer (proposed)"
         ],
         "accountable": "adapter-specialist",
         "consulted": [
+          "data-engineer",
           "core-architect",
-          "security-engineer (proposed)",
-          "ai-engineer (proposed)",
-          "portfolio-reconciler"
+          "execution-engineer",
+          "ai-engineer (proposed)"
         ],
         "informed": [
           "infra-release",
@@ -4942,93 +4990,85 @@
           "65qB3vye3tbI-O3EIBvGu",
           "bsEgOaC-vIliEoGiuJT6u",
           "5flayikfLHbQdXQdN3acM",
-          "wuE44lXPOAuQcMxn45pby",
-          "3HkClnguwCyjVTRVV4c98",
-          "kK16boEALRDQdRmFRphso",
+          "vP-x_VlFL5ysVUVTuRXhS",
           "PQCIbHisPwhqCREVsEgTI",
           "wcK8DCAlH0W82qKVqtIOi",
-          "wsxosek5h-zD79jIRvB3q",
-          "x1ssHdRyrjE09dAIGJDS3"
+          "upn4b8jBWiw1zs6C7dH-i"
         ],
-        "exit_gate": "contract-tests pass for every adapter and provider contract; health-checks green for every external dependency; no provider logic in the core."
+        "exit_gate": "contract-tests pass for every adapter and provider contract; integration-tests pass against the customer's systems or faithful stand-ins; health-checks green for every external dependency. Missing gate: the repo has no gate for security evidence on authentication and exposed APIs."
       },
       {
-        "stage": "5. Hardening and evals",
-        "description": "Prove the system works: golden-dataset evals graded per step, agent tracing and replay, security and privacy testing, observability, cost and latency tuning.",
+        "stage": "Hardening and evals",
+        "description": "Prove the system works and is safe: evals against a golden dataset, agent tracing and replay, observability, security testing, governance documents, pipeline security controls, and cost and latency tuning. journal-auditor owns Observability. ai-engineer (proposed) owns evals, agent debugging and inference tuning. security-engineer (proposed) owns Security, AI Governance and DevSecOps. validator is accountable as gate enforcer. qa-regression, infra-release and plugin-specialist only hold nodes in this stage and are consulted.",
         "responsible": [
-          "qa-regression",
+          "journal-auditor",
           "ai-engineer (proposed)",
-          "security-engineer (proposed)",
-          "journal-auditor"
+          "security-engineer (proposed)"
         ],
         "accountable": "validator",
         "consulted": [
-          "core-architect",
-          "adapter-specialist",
+          "qa-regression",
+          "infra-release",
           "plugin-specialist",
-          "data-engineer"
+          "adapter-specialist"
         ],
         "informed": [
-          "engagement-lead (proposed)",
           "orchestrator",
-          "infra-release"
+          "core-architect",
+          "docs-maintainer",
+          "engagement-lead (proposed)"
         ],
         "roadmap_node_ids": [
           "nqinppM-vkHMf2Rp9314E",
           "Mcpy66swu-PyPF0QOEy8t",
           "ioP31uEELX2wUHzh9SXBR",
-          "MbW7Q4Zde_b9GzW52oH5D",
+          "KG8YieOpAPgrdilQhSZih",
           "_jSbrQbZ6Zpi7RqiXL__X",
-          "upn4b8jBWiw1zs6C7dH-i",
-          "aLzM7M8UKIw4Kx1nvo1Ei",
           "IDXv7mdEFDvz9JZQsJONI",
-          "KG8YieOpAPgrdilQhSZih"
+          "aLzM7M8UKIw4Kx1nvo1Ei"
         ],
-        "exit_gate": "regression-tests green with the eval suite included and compared against the golden standard; contract-tests green; security test evidence attached; M6 and M7 milestone-gate checks satisfied."
+        "exit_gate": "regression-tests and contract-tests green; milestone-gate M6 signed off here for journal, replay and audit trail. Missing gates: the repo has no eval gate and no security-evidence gate. Until they exist, eval results and security test results are attached as issue evidence and carried forward to acceptance, where the eval node's own milestone is signed off."
       },
       {
-        "stage": "6. UAT",
-        "description": "The customer's own team validates the system with prepared scripts and agreed acceptance criteria; late scope issues are handled by cutting scope before quality.",
+        "stage": "User acceptance",
+        "description": "The customer's own team validates the system with prepared scripts and agreed acceptance criteria. qa-regression prepares the scripts and records the result. engagement-lead (proposed) is consulted because it coordinates the customer's testers and handles late scope issues with core-architect.",
         "responsible": [
-          "qa-regression",
-          "engagement-lead (proposed)"
+          "qa-regression"
         ],
-        "accountable": "qa-regression",
+        "accountable": "validator",
         "consulted": [
-          "validator",
+          "engagement-lead (proposed)",
           "core-architect",
-          "docs-maintainer",
-          "adapter-specialist"
+          "docs-maintainer"
         ],
         "informed": [
           "infra-release",
-          "orchestrator"
+          "orchestrator",
+          "ai-engineer (proposed)"
         ],
         "roadmap_node_ids": [
-          "cpexsDyRMgtGcQqhwx3Yn",
-          "L76T2X7AFpVtpMF9CjBJo",
-          "eKUy2q5cGskmcg-sAAtYW",
-          "iaNbLDFrEDYEKwpkGFWts"
+          "cpexsDyRMgtGcQqhwx3Yn"
         ],
-        "exit_gate": "milestone-gate: customer acceptance criteria met and recorded as QA evidence; validator signs off M7 with no skipped QA gate."
+        "exit_gate": "regression-tests and smoke-tests green on the accepted build; milestone-gate M7 signed off here, with the eval results from hardening attached. Missing gate: the repo has no customer-acceptance gate. The customer's recorded UAT result has to be attached as QA evidence by hand until one exists."
       },
       {
-        "stage": "7. Deployment",
-        "description": "Ship the containerized system into the customer's cloud through version-controlled infrastructure and gradual rollout, with rollback ready, and hand over runbooks.",
+        "stage": "Deployment",
+        "description": "Ship the containerized system into the customer's cloud through version-controlled infrastructure, with rollback ready. infra-release owns the cloud, container and DevOps nodes and is both responsible and accountable. ai-engineer (proposed) owns MLOps, meaning model and data versioning and degradation monitoring, which infra-release only holds today.",
         "responsible": [
-          "infra-release"
+          "infra-release",
+          "ai-engineer (proposed)"
         ],
         "accountable": "infra-release",
         "consulted": [
-          "security-engineer (proposed)",
           "qa-regression",
           "adapter-specialist",
+          "security-engineer (proposed)",
           "docs-maintainer"
         ],
         "informed": [
           "validator",
-          "engagement-lead (proposed)",
-          "orchestrator"
+          "orchestrator",
+          "engagement-lead (proposed)"
         ],
         "roadmap_node_ids": [
           "EvX8GhFrPtsZVc_kAHs6Z",
@@ -5036,58 +5076,54 @@
           "gN4BwjAFGWyraYh6PXdXv",
           "zVl_tprCCMCA7DQXXoJGw",
           "oTiY8mTQUIxP70T-vQ1KF",
-          "iF3d4ajumcuE4g4XQMG3o",
-          "RABrqfc3T8NjdJOabl2jV",
-          "8sgdY07GymYjXQ2XWzrxl",
           "3LspdlmWTx3ApI76Askce",
-          "8101s5MaG8KQ-EIOQcHLS",
-          "ir0uv9E3flgBz_cHntOf4"
+          "RABrqfc3T8NjdJOabl2jV",
+          "iF3d4ajumcuE4g4XQMG3o",
+          "8sgdY07GymYjXQ2XWzrxl",
+          "3bAZD-MgDbLu5Tds2Jvv2"
         ],
-        "exit_gate": "smoke-tests pass in the target environment and health-checks are green after rollout; rollback readiness confirmed; release signoff by infra-release. In this repo the deploy is a GitOps pull request, never a direct cluster change."
+        "exit_gate": "smoke-tests pass in the target environment; health-checks green after rollout; rollback readiness confirmed; release sign-off by infra-release. No milestone is signed off here: these nodes are cross-cutting. Missing gate: the repo has no gate for model version or model degradation checks."
       },
       {
-        "stage": "8. Day 2 operations and feedback",
-        "description": "Monitor the live system, fix unanticipated edge cases, watch how the customer actually uses it, feed gaps back into the build, report value to executives, and extract the reusable core for the next customer.",
+        "stage": "Operations, feedback and reuse",
+        "description": "Keep the live system running, handle unexpected edge cases, watch how the customer really uses it, feed the gaps back into the build, report value to executives, hand over written documentation, and separate the reusable core for the next customer. infra-release owns Day 2 Operations. docs-maintainer owns Technical Writing. core-architect owns Productized Consulting. engagement-lead (proposed) owns the feedback loop and executive reporting. orchestrator holds the feedback-loop node today and is consulted, because it turns the feedback into tasks.",
         "responsible": [
-          "infra-release",
-          "journal-auditor",
+          "docs-maintainer",
+          "core-architect",
           "engagement-lead (proposed)"
         ],
         "accountable": "infra-release",
         "consulted": [
+          "orchestrator",
+          "journal-auditor",
           "qa-regression",
-          "adapter-specialist",
-          "ai-engineer (proposed)",
-          "core-architect"
+          "adapter-specialist"
         ],
         "informed": [
-          "docs-maintainer",
           "validator",
-          "orchestrator"
+          "ai-engineer (proposed)"
         ],
         "roadmap_node_ids": [
           "7ftuUKj-IHxdBa5TPT_uz",
-          "ioP31uEELX2wUHzh9SXBR",
           "U2mQX5_XwmW74HFEM1Uzw",
-          "3bAZD-MgDbLu5Tds2Jvv2",
           "-tezsr3BCn6uBq0KQYRT-",
-          "Ssi6dE8eDVxN6cStem3bY",
-          "CruESa0Ir9fSbxyX3ny13"
+          "ir0uv9E3flgBz_cHntOf4",
+          "Ssi6dE8eDVxN6cStem3bY"
         ],
-        "exit_gate": "health-checks stay green over the agreed window; every production fix lands with a regression-tests addition; each expansion of agent autonomy passes its own milestone-gate before release."
+        "exit_gate": "health-checks stay green over the agreed period; every production fix lands with a regression-tests addition; handover documents reviewed against the running system. No milestone is signed off here. Missing gate: the repo has no gate for customer feedback being closed out or for executive reporting."
       }
     ],
     "key_findings": [
-      "Only 6 of 94 nodes are a direct fit for an existing agent (Last-Mile Integration, Integration Engineering, Data Pipelines, Data Engineering Skills, DevOps Skills, Technical Writing). 48 are partial and 40 are outright gaps, so the registry as written cannot staff an FDE engagement.",
-      "The 40 gaps collapse cleanly into four roles: ai-engineer (17), engagement-lead (11), frontend-engineer (6), security-engineer (6). Adding four agents closes every gap; nothing needs a role per node.",
-      "Coverage is best for the enterprise-software tier: data-engineer, adapter-specialist and infra-release own 42 nodes between them and 5 of the 6 direct fits. It is worst for the AI-lab tier, where 17 of 29 core nodes are gaps.",
-      "plugin-specialist is primary on 12 nodes and every one is a gap (6 frontend, 6 LLM). It is a dumping ground: the phrase 'ML features' in its description is carrying the whole LLM stack. If the proposed roles are created it owns nothing as primary.",
-      "execution-engineer and portfolio-reconciler own zero roadmap nodes. They are the most domain-bound agents (orders, fills, P&L). Either re-charter execution-engineer as the agent tool-execution layer, where its 'validate risk before execution' rule is useful, or accept both as idle on FDE work.",
-      "infra-release carries 19 primary nodes, a fifth of the roadmap, including four AI coding tools and MLOps that are not deployment work. Its concrete platform instance is Forgejo plus Argo CD and Argo Workflows on k3s, so AWS, Azure, GCP, Terraform and GitHub are only partial fits; the load should be split with ai-engineer and security-engineer.",
-      "Evals are one of the three phases of the FDE job in the roadmap, yet Building Eval Pipelines is a gap. qa-regression and validator can gate on a result but nothing in their definitions covers golden datasets or step-level grading of model reasoning. The gate vocabulary (unit, contract, smoke, regression) has no eval gate.",
-      "The customer-facing half of the role has no real owner. orchestrator is a task router and docs-maintainer writes repository documents; neither embeds with a customer, manages stakeholders or argues ROI. Six of orchestrator's ten primary nodes are gaps for this reason.",
-      "Security has a type:security label but no project label and no agent, and frontend has a project:frontend label but no agent. The taxonomy already admits both concerns exist; the registry never staffed them.",
-      "Entry backgrounds are lopsided in the data: consultants and product managers are flagged on the identical 71 nodes, software engineers on 15. The data cannot distinguish a consultant from a PM, and it treats every software engineer as already fluent in LLM and agent work, which is generous. Separately, orchestrator and validator exist as agent files but are missing from AGENTS.md and the agents README, so the registry documents 11 agents while 13 are defined."
+      "Direct fits are rare. Outside the career-guidance nodes, the roadmap splits about evenly between partial fits and gaps, so the current registry genuinely covers only part of the FDE skill set and covers very little of it exactly.",
+      "The genuine coverage sits with data-engineer, adapter-specialist and infra-release. They hold almost all the direct fits and most of the partial ones. The registry already looks like an enterprise-software FDE team: strong on data, integration and deployment.",
+      "The AI and agent layer has no owner. Its nodes are parked across most of the registry, from orchestrator and plugin-specialist to qa-regression and infra-release. ai-engineer is the largest proposed role by a wide margin, and the AI-lab tier, where this mapping rates most of those nodes core, is the tier the registry serves worst.",
+      "Nobody faces the customer. Every roadmap node with orchestrator as primary is a gap, and the discovery, stakeholder, ROI and reporting nodes are held by agents whose definitions contain no customer. engagement-lead is needed, and by judgement it is at least partly a human seat.",
+      "Security has a label and no owner. The taxonomy has type:security, but no agent, no project label and no gate. The security, authentication, privacy and governance nodes are parked on validator, adapter-specialist, infra-release and data-engineer, none of which can produce the evidence.",
+      "orchestrator and plugin-specialist are parking places, not owners. Neither has a direct or partial fit on any roadmap node. Once the proposed roles exist, both return to their repo duties with no FDE node of their own.",
+      "execution-engineer and portfolio-reconciler are primary on nothing. The roadmap has no topic for command execution or portfolio state, and no roadmap node maps to the kernel, execution, portfolio or runtime-parity milestones. The milestone structure and the FDE roadmap overlap only at the data, journal and QA milestones.",
+      "The gates do not match what an engagement needs. The repo has unit-tests, contract-tests, smoke-tests, regression-tests, integration-tests, health-checks and the milestone-gate. It has no eval gate, no security-evidence gate and no customer-acceptance gate, so the roadmap's evals phase and UAT cannot be signed off by the repo's own rules.",
+      "RAG shows why a clean hand-over is the wrong model. data-engineer keeps ingestion and the retrieval feed; ai-engineer takes retrieval design, context injection and generation. Several other AI nodes, such as tools, MCP, memory and vector stores, stay as partial fits with existing agents, so ai-engineer will depend on adapter-specialist, journal-auditor and data-engineer from the start.",
+      "The tier ratings and background flags are this mapping's inference from the roadmap's FDE Tiers and From X to FDE paragraphs, not roadmap facts. They are coarse: consultants and product managers are flagged identically because the roadmap treats them together, and software engineers are flagged on no AI or agent build node; the only AI-related node flagged for them is AI Governance, which is generous. Use them to order learning, not as measurements."
     ]
   }
 }
