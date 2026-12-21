@@ -42,6 +42,14 @@ This repository is a clean architecture seed for a modular project.
 - Every task must have a milestone and subsystem label.
 - Every implementation requires a verification step.
 
+## Agent loop
+
+`agent_loop/` works through the milestones in `loop.json`. See `docs/agent-loop.md`.
+
+- Run `python3 -m agent_loop check` before finishing any work, because the loop and CI accept work only when it passes.
+- Run `python3 -m agent_loop search "a few words"` to find a fact in the code, the docs, the saved papers or earlier lessons.
+- Back every architecture change with a research paper in `docs/research/` or a person's decision, because later work is built on it.
+
 ## Deliverable expectation
 
 Each task should produce: scope, affected subsystem, milestone, verification plan, and evidence summary.

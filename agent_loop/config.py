@@ -26,4 +26,7 @@ def load(root: Path = ROOT) -> dict:
     missing += [f"limits.{key}" for key in LIMITS if key not in settings.get("limits", {})]
     if missing:
         raise SettingsError(f"loop.json is missing: {', '.join(missing)}")
+    names = [milestone["id"].split("-")[0] for milestone in settings["milestones"] or []]
+    if len(set(names)) < len(names):
+        raise SettingsError("loop.json: the part of each milestone id before the first '-' has to be unique")
     return settings

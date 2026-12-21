@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 MODELS = ("haiku", "sonnet", "opus", "fable")  # weakest to strongest
+NEEDED = ("orchestrator", "validator", "researcher")  # the loop itself calls these
 TOOLS = ("Read", "Grep", "Glob", "Edit", "Write", "Bash", "WebSearch", "WebFetch")
 
 
@@ -43,7 +44,8 @@ def load(root: Path) -> dict[str, Role]:
 
 
 def problems(root: Path) -> list[str]:
-    found = []
+    names = [path.stem for path in files(root)]
+    found = [f".claude/agents/{name}.md: is missing, and the loop needs it" for name in NEEDED if name not in names]
     for path in files(root):
         role = read(path)
         where = path.relative_to(root)
