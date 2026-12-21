@@ -92,6 +92,7 @@ class RunnerTests(unittest.TestCase):
         self.git("commit", "-q", "-m", "start")
         self.calls, self.prompts, self.said = [], [], []
         self.plans = {"M1-first": [step("one")], "M2-second": [step("two")]}
+        self.later_plans = {}
         self.papers = []
         self.registry = {}
         self.stands = "supports"
@@ -115,7 +116,8 @@ class RunnerTests(unittest.TestCase):
         self.prompts.append(prompt)
         wanted = set(schema["properties"])
         if wanted == {"steps"}:
-            data = {"steps": self.plans.get(title, [step(title)])}
+            again = self.titles(role.name).count(title) > 1 and title in self.later_plans
+            data = {"steps": self.later_plans[title] if again else self.plans.get(title, [step(title)])}
         elif wanted == {"question", "papers"}:
             data = {"question": "Which way?", "papers": self.papers}
         elif wanted == {"verdicts", "reason"}:
@@ -201,6 +203,17 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(self.run_loop(), FINISHED)
         self.assertEqual(self.task("M1.2").status, "done")
         self.assertTrue(any("the lid" in prompt and "Plan the work" in prompt for prompt in self.prompts))
+
+    def test_planner_and_validator_that_disagree_bring_in_a_person_at_once(self):
+        self.later_plans["M1-first"] = []
+        self.goal = lambda title: {"approved": False, "summary": "", "missing": ["the lid"]}
+        self.assertEqual(self.run_loop(), NEEDS_PERSON)
+        self.assertEqual(self.titles("validator").count("M1-first"), 1, "nothing changed, so a second look would be wasted")
+        self.assertIn("the lid", self.task("M1").question)
+
+        self.goal = lambda title: {"approved": True, "summary": "Works.", "missing": []}
+        self.runner.state.post(do="retry", task="M1", text="")
+        self.assertEqual(self.run_loop(), FINISHED)
 
     # Accepting work
 
@@ -493,6 +506,15 @@ class RunnerTests(unittest.TestCase):
         runner.state.post(do="add", task="", text="mine")
         self.assertEqual(self.run_loop(), FINISHED)
         self.assertEqual(self.titles("builder"), ["mine", "one", "two"])
+
+    def test_own_task_keeps_the_words_of_the_person_but_not_as_a_title(self):
+        words = "Make the button blue, because nobody can find it on the grey page, and check it on a small screen."
+        self.runner = Runner(self.root, call=self.call, say=self.said.append)
+        self.runner.state.post(do="add", task="", text=words)
+        self.assertEqual(self.run_loop(), FINISHED)
+        self.assertIn("M1.1: Make the button blue, because nobody can find it on the …", self.git("log", "--format=%s").splitlines())
+        for start in ("Plan the work", "Do this task", "Review the change"):
+            self.assertTrue(any(prompt.startswith(start) and words in prompt for prompt in self.prompts), start)
 
     def test_own_task_reopens_a_finished_project(self):
         self.run_loop()

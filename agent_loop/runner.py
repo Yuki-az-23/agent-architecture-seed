@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -14,7 +15,7 @@ FINISHED, NEEDS_PERSON, LIMIT_REACHED = 0, 2, 3
 SMALLEST_CALL_USD = 0.05
 WHY = {
     "architecture": "this changes the architecture, and no research paper settles it",
-    "stuck": "this did not succeed after every allowed try",
+    "stuck": "the loop can't get any further with this",
 }
 STANDS = {"supports": "speaks for it", "opposes": "speaks against it", "indirect": "says nothing direct about it"}
 
@@ -135,6 +136,8 @@ class Runner:
         plan = self.ask(task, "orchestrator", "plans", prompt, prompts.plan_shape(self.owners, fewest=0 if steps else 1))["steps"]
         if deepest and len(plan) > 1:
             self.fail(task, "The plan still has several steps, but this task can't be divided any further.")
+        elif not plan and task.tries:  # asking both again would give the same two answers
+            self.block(task, "stuck", f"The orchestrator sees nothing left to plan, but the last result was not accepted.\n\n{task.error}")
         elif len(plan) == 1 and task.depth and not steps:
             task.detail, task.done_when, task.owner = plan[0]["detail"], plan[0]["done_when"], plan[0]["owner"]
             if plan[0]["kind"] == "architecture":
@@ -315,7 +318,7 @@ class Runner:
     def fail(self, task: Task, error: str, replan: bool = False) -> None:
         task.tries += 1
         task.error = error
-        self.say(f"{task.id}  not accepted, try {task.tries} of {self.limits['tries_per_task']}: {error.splitlines()[0]}")
+        self.say(f"{task.id}  not accepted, try {task.tries} of {self.limits['tries_per_task']}: {textwrap.shorten(error, 200, placeholder=' …')}")
         self.state.log(task=task.id, failed=error)
         if task.tries >= self.limits["tries_per_task"]:
             self.block(task, "stuck", error)
@@ -365,11 +368,11 @@ class Runner:
         """Put a person's own task into the current milestone, or into the last one when all are finished."""
         milestones = [task for task in self.active() if not task.depth]
         home = next((task for task in milestones if not task.closed), milestones[-1])
-        task = Task(f"{home.id}.{len(self.state.children(home)) + 1}", title=text)
+        task = Task(f"{home.id}.{len(self.state.children(home)) + 1}", textwrap.shorten(text, 60, placeholder=" …"), advice=[text])
         self.state.tasks[task.id] = task
         if home.closed:
             home.status = "waiting"
-        self.say(f"{task.id}  added: {text}")
+        self.say(f"{task.id}  added: {task.title}")
 
 
 def notice(task: Task) -> str:

@@ -36,7 +36,7 @@ You can stop it at any moment with Ctrl-C. Everything it knows is saved in `.loo
 
 ## When it needs you
 
-There are two cases. The first is an architecture decision that no research paper settles. The second is a task that failed on every allowed try.
+There are two cases. The first is an architecture decision that no research paper settles. The second is a task the loop can't get any further with, usually because it failed on every allowed try.
 
 The loop then writes a notice to `.loop/notices.md`, goes on with the steps that don't depend on the answer, and ends with exit code 2 when nothing else is left to do. A notice says what has to be decided, what was already looked at, and which command answers it. `python3 -m agent_loop answer M1.2 "your decision"` lets the task go on with your words as its instruction. `python3 -m agent_loop retry M1.2` lets it try again as it is, which helps when you fixed something outside, such as the network. `python3 -m agent_loop drop M1.2` leaves it out. You can answer while the loop is running.
 
