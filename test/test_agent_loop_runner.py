@@ -1,7 +1,11 @@
 import json
 import os
+import shutil
+import signal
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -30,6 +34,19 @@ SETTINGS = {
         "call_minutes": 1, "call_usd": 1, "run_minutes": 5, "run_usd": 100,
     },
 }
+# Plays `claude` in its own process: it plans one step, then leaves half a file and hangs, with a child that hangs too.
+SLOW_CLAUDE = f"""#!{sys.executable}
+import json, os, subprocess, sys, time
+if "steps" in sys.argv[sys.argv.index("--json-schema") + 1]:
+    step = dict(title="one", detail="", done_when=["ok"], owner="builder", kind="change", needs=[], split_further=False)
+    print(json.dumps(dict(subtype="success", total_cost_usd=0.1, structured_output=dict(steps=[step]))))
+else:
+    child = subprocess.Popen(["sleep", "60"])
+    open("half.txt", "w").write("half")
+    open("bin/new", "w").write(f"{{os.getpid()}} {{child.pid}}")
+    os.replace("bin/new", "bin/pids")
+    time.sleep(60)
+"""
 GOOD_REVIEW = {"approved": True, "problems": [], "architecture_change": False}
 PAPER = papers.Paper("arXiv:2210.03629", "ReAct: Synergizing Reasoning and Acting in Language Models",
                      "We test it. Reasoning and acting together solve more tasks.", "https://x")
@@ -42,6 +59,18 @@ def step(title, **fields):
 
 def built(outcome="done", summary="Built it.", lesson=""):
     return {"outcome": outcome, "summary": summary, "lesson": lesson}
+
+
+def is_running(pid):
+    state = subprocess.run(["ps", "-o", "stat=", "-p", pid], capture_output=True, text=True).stdout.strip()
+    return bool(state) and not state.startswith("Z")
+
+
+def wait_until(condition, seconds=20):
+    deadline = time.monotonic() + seconds
+    while not condition() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    return condition()
 
 
 class RunnerTests(unittest.TestCase):
@@ -421,6 +450,28 @@ class RunnerTests(unittest.TestCase):
         self.build = lambda title, nth: built()
         self.assertEqual(self.run_loop(), FINISHED)
         self.assertTrue((self.root / "half.txt").exists())
+
+    def test_stopping_it_ends_the_agent_and_saves_the_work(self):
+        shutil.copytree(Path(__file__).resolve().parents[1] / "agent_loop", self.root / "agent_loop", ignore=shutil.ignore_patterns("__pycache__"))
+        self.write(".gitignore", "__pycache__/\n.loop/lock\nbin/\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "the loop itself")
+        self.write("bin/claude", SLOW_CLAUDE)
+        (self.root / "bin/claude").chmod(0o755)
+        env = {key: value for key, value in os.environ.items() if key != agent.INSIDE} | {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}"}
+        for stop in (signal.SIGINT, signal.SIGTERM):
+            loop = subprocess.Popen([sys.executable, "-m", "agent_loop", "run"], cwd=self.root, env=env, stdout=subprocess.PIPE, text=True)
+            pids = self.root / "bin/pids"
+            self.assertTrue(wait_until(pids.exists), "the agent has to be at work first")
+            agents = pids.read_text().split()
+            pids.unlink()
+            loop.send_signal(stop)
+            out, _ = loop.communicate(timeout=30)
+            self.assertEqual(loop.returncode, 1)
+            self.assertIn("Progress is saved", out)
+            self.assertEqual(self.git("status", "--porcelain"), "")
+            self.assertIn("half.txt", (self.root / ".loop/patches/M1.1.patch").read_text())
+            self.assertTrue(wait_until(lambda: not any(map(is_running, agents)), 5), "an agent must not go on in secret")
 
     def test_refuses_to_start_on_main_or_with_unsaved_changes_or_a_failing_check(self):
         self.git("switch", "-qc", "main")
