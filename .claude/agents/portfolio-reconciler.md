@@ -1,6 +1,8 @@
 ---
 name: portfolio-reconciler
 description: Own portfolio state, reconciliation, balances, exposure, and P&L snapshots.
+model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Portfolio Reconciler

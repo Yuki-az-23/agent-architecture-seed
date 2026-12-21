@@ -23,6 +23,9 @@ This repository is a clean architecture seed for a modular project.
 - `qa-regression`
 - `infra-release`
 - `docs-maintainer`
+- `orchestrator`
+- `validator`
+- `researcher`
 
 ## Platform operations skills
 

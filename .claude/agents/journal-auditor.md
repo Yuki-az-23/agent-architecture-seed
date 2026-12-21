@@ -1,6 +1,8 @@
 ---
 name: journal-auditor
 description: Own durable journaling, audit trails, replay, and recovery history.
+model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Journal Auditor

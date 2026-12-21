@@ -1,6 +1,8 @@
 ---
 name: core-architect
 description: Own the stable architecture contract, subsystem boundaries, and milestone design.
+model: opus
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Core Architect

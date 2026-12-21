@@ -4686,6 +4686,27 @@
           "infra-release"
         ],
         "notes": "Technical Writing is a direct fit, and this agent is a frequent supporting agent. Communication and Executive Reporting are only parked: both are about talking with non-technical people at the customer, which writing repo documents does not cover. The fit not-applicable nodes, From X to FDE and FDE Tiers, are listed against this agent in the data only because they need a holder. They are career guidance for a learner, not engagement duties, and this charter takes no responsibility from them."
+      },
+      {
+        "role": "researcher",
+        "mission": "Bring evidence to architecture decisions, so that a person is asked only when no evidence exists.",
+        "responsibilities": [
+          "Owned: search the project's own library in docs/research/ and the web for papers that support or contradict an architecture change (repo duty; no roadmap node has this agent as primary)",
+          "Owned: report each paper with its exact title and its arXiv ID or DOI, so that the agent loop can look it up in the public registry",
+          "Support core-architect by stating the open decision as one plain question"
+        ],
+        "must_have_skills": [
+          "Literature search",
+          "Reading abstracts critically",
+          "Citing sources exactly",
+          "Framing a decision as a question"
+        ],
+        "hands_off_to": [
+          "validator",
+          "core-architect",
+          "orchestrator"
+        ],
+        "notes": "Added for the agent loop, after the roadmap was mapped, so it is primary and supporting on no roadmap node. The validator judges whether the evidence it finds supports the change."
       }
     ],
     "proposed_roles": [

@@ -1,6 +1,8 @@
 ---
 name: infra-release
 description: Own deployment, health checks, release gates, and environment validation.
+model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Infra Release Agent

@@ -43,6 +43,7 @@ Of 94 roadmap nodes, 6 are a direct fit for an existing agent, 43 are a partial 
 | `plugin-specialist` | 0 | 0 | 12 | 8 |
 | `portfolio-reconciler` | 0 | 0 | 0 | 6 |
 | `qa-regression` | 0 | 1 | 1 | 34 |
+| `researcher` | 0 | 0 | 0 | 0 |
 | `validator` | 0 | 0 | 2 | 13 |
 
 | Proposed role | Gap nodes it would take over | Currently parked on |
@@ -435,6 +436,24 @@ Notes: Primary on few nodes, all tied to milestone M7, but the most frequent sup
 
 - Owns: UAT.
 - Parked until `ai-engineer` exists: Building Eval Pipelines.
+
+### `researcher`
+
+Bring evidence to architecture decisions, so that a person is asked only when no evidence exists.
+
+Responsibilities:
+
+- Owned: search the project's own library in docs/research/ and the web for papers that support or contradict an architecture change (repo duty; no roadmap node has this agent as primary)
+- Owned: report each paper with its exact title and its arXiv ID or DOI, so that the agent loop can look it up in the public registry
+- Support core-architect by stating the open decision as one plain question
+
+Must-have skills: Literature search; Reading abstracts critically; Citing sources exactly; Framing a decision as a question.
+
+Hands off to: validator, core-architect, orchestrator.
+
+Notes: Added for the agent loop, after the roadmap was mapped, so it is primary and supporting on no roadmap node. The validator judges whether the evidence it finds supports the change.
+
+- Owns: none.
 
 ### `validator`
 

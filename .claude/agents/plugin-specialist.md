@@ -1,6 +1,8 @@
 ---
 name: plugin-specialist
 description: Own plugin logic for indicators, patterns, signals, reports, and ML features.
+model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Plugin Specialist

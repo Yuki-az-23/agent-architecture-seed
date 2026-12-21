@@ -1,6 +1,8 @@
 ---
 name: adapter-specialist
 description: Own provider-specific adapters and boundary normalization.
+model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Adapter Specialist

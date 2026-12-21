@@ -1,6 +1,8 @@
 ---
 name: execution-engineer
 description: Own command queues, order lifecycle, fills, risk checks, and execution orchestration.
+model: opus
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Execution Engineer
