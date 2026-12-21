@@ -362,10 +362,10 @@ class RunnerTests(unittest.TestCase):
 
     def test_a_paper_that_only_comes_close_is_not_enough(self):
         self.architecture()
-        self.papers = [{"id": PAPER.id, "title": PAPER.title, "why": "It is on the same topic."}]
+        self.papers = [{"id": PAPER.id, "title": PAPER.title, "why": ""}]
         self.registry, self.stands = {PAPER.id: PAPER}, "indirect"
         self.assertEqual(self.run_loop(), NEEDS_PERSON)
-        self.assertIn("says nothing direct about it. It is on the same topic.", self.task("M1.1").question)
+        self.assertIn(f"{PAPER.title}: says nothing direct about it", self.task("M1.1").question)
         self.assertEqual(self.titles("researcher"), ["decide", "decide"], "a second search with other words comes first")
         self.assertFalse((self.root / "docs/research").exists())
 
@@ -387,8 +387,8 @@ class RunnerTests(unittest.TestCase):
         self.papers = [{"id": paper.id, "title": paper.title, "why": ""} for paper in (PAPER, OTHER)]
         self.registry = {PAPER.id: PAPER, OTHER.id: OTHER}
         self.assertEqual(self.run_loop(), NEEDS_PERSON)
-        self.assertIn("speaks for it", self.task("M1.1").question)
-        self.assertIn("speaks against it", self.task("M1.1").question)
+        self.assertIn(f'speaks for it: "{self.quote}"', self.task("M1.1").question)
+        self.assertIn(f"{OTHER.title}: speaks against it\n", self.task("M1.1").question, "a quote that is not real is not shown")
         self.assertEqual(self.titles("researcher"), ["decide"], "a second search would not settle it")
 
     def test_invented_papers_are_never_weighed(self):

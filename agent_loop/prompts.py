@@ -155,7 +155,11 @@ Approve when every line under "It is done when" is met by the code as it is now.
 # Research
 
 RESEARCH = shape(
-    question={"type": "string", "description": "The open decision as one plain question a person could answer, with the options"},
+    question={
+        "type": "string",
+        "description": "The open decision for a person who has not followed the details, in simple words and under 120 words: "
+        "the question, the options with the main reason for and against each, and the one you would take",
+    },
     papers=many(shape(id={"type": "string", "description": "arXiv ID or DOI"}, title=TEXT, why=TEXT), maxItems=5),
 )
 
@@ -178,7 +182,7 @@ def weigh_shape(papers: dict[Paper, str]) -> dict:
     )
     return shape(
         verdicts=many(verdict),
-        reason={"type": "string", "description": "What the papers do or don't show about this decision, in one to three sentences"},
+        reason={"type": "string", "description": "What the papers do or don't show about this decision, in one sentence"},
     )
 
 

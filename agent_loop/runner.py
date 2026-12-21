@@ -174,7 +174,7 @@ class Runner:
                 paper = self.lookup(claim["id"])
             except papers.Unreachable as error:
                 trouble = str(error)
-                looked_at.append(f"{name}: could not be checked. {claim['why']}")
+                looked_at.append(f"{name}: could not be checked")
                 continue
             if paper is None:
                 looked_at.append(f"{name}: is not in the public registry")
@@ -191,15 +191,16 @@ class Runner:
         answer = self.ask(task, "validator", "weighs the papers for", prompts.weigh(task, evidence, real), prompts.weigh_shape(real))
         verdicts = {verdict["id"]: verdict for verdict in answer["verdicts"]}
         supporting, opposed = {}, False
-        for paper, note in real.items():
-            verdict = verdicts.get(paper.id, {"stands": "indirect"})
-            stands = verdict["stands"]
-            if stands == "supports" and not papers.quotes(paper, verdict["quote"]):
+        for paper in real:
+            verdict = verdicts.get(paper.id, {"stands": "indirect", "quote": ""})
+            stands, quote = verdict["stands"], verdict["quote"] if papers.quotes(paper, verdict["quote"]) else ""
+            if stands == "supports" and not quote:
                 stands = "indirect"
             if stands == "supports":
-                supporting[paper] = verdict["quote"]
+                supporting[paper] = quote
             opposed = opposed or stands == "opposes"
-            looked_at.append(f"{paper.id} {paper.title}: {STANDS[stands]}. {note}")
+            shown = f': "{quote}"' if quote and stands != "indirect" else ""
+            looked_at.append(f"{paper.id} {paper.title}: {STANDS[stands]}{shown}")
         looked_at.append(f"The validator's view: {answer['reason']}")
         if supporting and not opposed:
             for paper in supporting:
