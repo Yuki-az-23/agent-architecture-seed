@@ -1,6 +1,8 @@
 ---
 name: orchestrator
 description: Use this agent to choose the correct subsystem agent, check milestone scope, and route work through the required validation chain.
+model: opus
+tools: Read, Grep, Glob, Bash
 ---
 
 # Orchestrator

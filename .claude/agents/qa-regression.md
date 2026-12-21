@@ -1,6 +1,8 @@
 ---
 name: qa-regression
 description: Own test quality gates, regression checks, smoke tests, and milestone acceptance validation.
+model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # QA Regression Agent

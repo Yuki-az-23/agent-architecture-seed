@@ -1,6 +1,8 @@
 ---
 name: data-engineer
 description: Own data ingestion, normalization, replay, subscriptions, and canonical event contracts.
+model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Data Engineer

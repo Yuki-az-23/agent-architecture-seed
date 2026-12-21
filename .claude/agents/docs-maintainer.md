@@ -1,6 +1,8 @@
 ---
 name: docs-maintainer
 description: Own architecture docs, onboarding, and milestone documentation.
+model: haiku
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Docs Maintainer

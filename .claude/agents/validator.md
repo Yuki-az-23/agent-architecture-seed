@@ -1,6 +1,8 @@
 ---
 name: validator
 description: Use this agent to enforce project contracts, milestone readiness, regression barriers, and QA completion.
+model: opus
+tools: Read, Grep, Glob, Bash
 ---
 
 # Validator

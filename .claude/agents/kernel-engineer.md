@@ -1,6 +1,8 @@
 ---
 name: kernel-engineer
 description: Own lifecycle management, shared runtime state, and runtime orchestration.
+model: opus
+tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Kernel Engineer

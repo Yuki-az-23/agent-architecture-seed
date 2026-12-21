@@ -11,5 +11,8 @@
 - qa-regression
 - infra-release
 - docs-maintainer
+- orchestrator
+- validator
+- researcher
 
 All agents must preserve the architecture contract in AGENTS.md.
