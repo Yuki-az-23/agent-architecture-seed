@@ -89,6 +89,13 @@ class PapersTests(TempFolder):
         self.assertEqual((asked.call_count, self.waited.call_count), (2, 2))
         self.assertGreaterEqual(min(call.args[0] for call in self.waited.call_args_list), 3)
 
+    def test_a_quote_has_to_be_in_the_abstract(self):
+        paper = papers.Paper("x", "", "Tests that share state fail at random.  We measured\n59% of them.", "")
+        self.assertTrue(papers.quotes(paper, "We measured 59% of them."))
+        self.assertFalse(papers.quotes(paper, "We measured 95% of them."))
+        self.assertFalse(papers.quotes(paper, "share state"))
+        self.assertFalse(papers.quotes(paper, ""))
+
     def test_titles_match_by_words_not_by_punctuation(self):
         self.assertTrue(papers.same_title("On micro-kernel construction", "On Micro-Kernel Construction."))
         self.assertTrue(papers.same_title("On micro-kernel construction", "On Micro-Kernel Construction: Ten Years Later"))

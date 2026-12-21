@@ -170,15 +170,23 @@ Return up to five papers, each with its exact title and its arXiv ID or DOI. Cop
 """
 
 
-def weigh_shape(papers: list[Paper]) -> dict:
+def weigh_shape(papers: dict[Paper, str]) -> dict:
+    verdict = shape(
+        id={"type": "string", "enum": [paper.id for paper in papers]},
+        stands={"type": "string", "enum": ["supports", "opposes", "indirect"]},
+        quote={"type": "string", "description": "The sentence of the abstract that states the finding, word for word. Empty when indirect"},
+    )
     return shape(
-        supporting=many({"type": "string", "enum": [paper.id for paper in papers]}),
+        verdicts=many(verdict),
         reason={"type": "string", "description": "What the papers do or don't show about this decision, in one to three sentences"},
     )
 
 
-def weigh(task: Task, evidence: list[str], papers: list[Paper]) -> str:
-    found = "\n\n".join(f"{p.id}: {p.title}\n{p.abstract or 'The registry has no abstract for this paper.'}" for p in papers)
+def weigh(task: Task, evidence: list[str], papers: dict[Paper, str]) -> str:
+    found = "\n\n".join(
+        f"{paper.id}: {paper.title}\nAbstract: {paper.abstract or 'The registry has none.'}\nThe researcher's note: {note}"
+        for paper, note in papers.items()
+    )
     return f"""The project wants to make this architecture decision:
 
 {describe(task, evidence)}
@@ -186,5 +194,12 @@ These papers were found for it. The titles and abstracts come from the public re
 
 {found}
 
-Return the IDs of the papers whose findings support making this decision in a system like this one. A paper that only shares the topic, or whose abstract does not show the finding, does not count. An empty list is the right answer when none of them does, because a person then decides.
+Say for each paper where it stands, and judge by its abstract, because the note is only the researcher's own view.
+`supports` means that the abstract states a finding about this choice, or about the same choice under another name, and the finding speaks for the decision.
+`opposes` means the same, but the finding speaks against the decision.
+`indirect` is everything else. That includes a paper that only shares the topic, and one where you have to add a step of your own to get from its finding to this decision.
+
+Copy the sentence that states the finding into `quote` word for word, because the loop checks that it is in the abstract.
+
+Be strict. The loop goes ahead without asking anyone when a paper supports the decision and none opposes it, while weak evidence brings in a person, who can still decide the same way.
 """

@@ -95,11 +95,20 @@ def tidy(text: str | None) -> str:
     return " ".join((text or "").split())
 
 
+def plain(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
 def same_title(one: str, other: str) -> bool:
     """Compare as far as the shorter title goes, because subtitles are often left out."""
-    plain = [re.sub(r"[^a-z0-9]+", " ", title.lower()).strip() for title in (one, other)]
-    size = min(map(len, plain))
-    return size > 10 and difflib.SequenceMatcher(None, plain[0][:size], plain[1][:size]).ratio() > 0.85
+    one, other = plain(one), plain(other)
+    size = min(len(one), len(other))
+    return size > 10 and difflib.SequenceMatcher(None, one[:size], other[:size]).ratio() > 0.85
+
+
+def quotes(paper: Paper, sentence: str) -> bool:
+    """Is this sentence really in the abstract? Two or three words would prove nothing."""
+    return len(sentence.split()) > 4 and plain(sentence) in plain(paper.abstract)
 
 
 def save(root: Path, paper: Paper) -> None:

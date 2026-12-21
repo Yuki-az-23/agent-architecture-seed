@@ -31,7 +31,9 @@ SETTINGS = {
     },
 }
 GOOD_REVIEW = {"approved": True, "problems": [], "architecture_change": False}
-PAPER = papers.Paper("arXiv:2210.03629", "ReAct: Synergizing Reasoning and Acting in Language Models", "Shows that it helps.", "https://x")
+PAPER = papers.Paper("arXiv:2210.03629", "ReAct: Synergizing Reasoning and Acting in Language Models",
+                     "We test it. Reasoning and acting together solve more tasks.", "https://x")
+OTHER = papers.Paper("arXiv:2310.11511", "Self-RAG: Learning to Retrieve", "Acting without reasoning is faster and as good.", "https://y")
 
 
 def step(title, **fields):
@@ -63,7 +65,8 @@ class RunnerTests(unittest.TestCase):
         self.plans = {"M1-first": [step("one")], "M2-second": [step("two")]}
         self.papers = []
         self.registry = {}
-        self.supporting = []
+        self.stands = "supports"
+        self.quote = "Reasoning and acting together solve more tasks."
         self.usd = 1.0
         self.goal = lambda title: {"approved": True, "summary": "Works.", "missing": []}
         self.build = lambda title, nth: self.write(f"{title}.txt", "x") or built()
@@ -86,8 +89,10 @@ class RunnerTests(unittest.TestCase):
             data = {"steps": self.plans.get(title, [step(title)])}
         elif wanted == {"question", "papers"}:
             data = {"question": "Which way?", "papers": self.papers}
-        elif wanted == {"supporting", "reason"}:
-            data = {"supporting": self.supporting, "reason": "Because."}
+        elif wanted == {"verdicts", "reason"}:
+            names = schema["properties"]["verdicts"]["items"]["properties"]["id"]["enum"]
+            verdicts = [{"id": name, "stands": self.stands if name == PAPER.id else "opposes", "quote": self.quote} for name in names if self.stands]
+            data = {"verdicts": verdicts, "reason": "Because."}
         elif wanted == {"approved", "summary", "missing"}:
             data = self.goal(title)
         elif wanted == {"approved", "problems", "architecture_change"}:
@@ -288,7 +293,7 @@ class RunnerTests(unittest.TestCase):
     def test_retry_searches_again_instead_of_taking_a_decision(self):
         self.architecture()
         self.papers = [{"id": PAPER.id, "title": PAPER.title, "why": ""}]
-        self.registry, self.supporting = papers.Unreachable("no network"), [PAPER.id]
+        self.registry = papers.Unreachable("no network")
         self.assertEqual(self.run_loop(), NEEDS_PERSON)
         self.registry = {PAPER.id: PAPER}
         self.runner.state.post(do="retry", task="M1.1", text="")
@@ -318,25 +323,49 @@ class RunnerTests(unittest.TestCase):
     def test_a_real_supporting_paper_is_enough(self):
         self.architecture()
         self.papers = [{"id": PAPER.id, "title": "ReAct: synergizing reasoning and acting in language models.", "why": ""}] * 2
-        self.registry, self.supporting = {PAPER.id: PAPER}, [PAPER.id]
+        self.registry = {PAPER.id: PAPER}
         self.assertEqual(self.run_loop(), FINISHED)
         self.assertIn(f"Based on {PAPER.id}", self.git("log", "--format=%b"))
-        self.assertIn("Shows that it helps.", (self.root / "docs/research/arxiv-2210-03629.md").read_text())
+        self.assertIn(f'"{self.quote}"', self.git("log", "--format=%b"))
+        self.assertIn(PAPER.abstract, (self.root / "docs/research/arxiv-2210-03629.md").read_text())
         self.assertEqual(self.titles("researcher"), ["decide"])
         self.assertEqual(len(self.task("M1.1").papers), 1, "a paper that is named twice counts once")
 
-    def test_a_paper_that_does_not_support_it_is_not_enough(self):
+    def test_a_paper_that_only_comes_close_is_not_enough(self):
         self.architecture()
-        self.papers = [{"id": PAPER.id, "title": PAPER.title, "why": ""}]
-        self.registry = {PAPER.id: PAPER}
+        self.papers = [{"id": PAPER.id, "title": PAPER.title, "why": "It is on the same topic."}]
+        self.registry, self.stands = {PAPER.id: PAPER}, "indirect"
         self.assertEqual(self.run_loop(), NEEDS_PERSON)
+        self.assertIn("says nothing direct about it. It is on the same topic.", self.task("M1.1").question)
         self.assertEqual(self.titles("researcher"), ["decide", "decide"], "a second search with other words comes first")
         self.assertFalse((self.root / "docs/research").exists())
+
+    def test_support_without_a_real_quote_is_not_enough(self):
+        self.architecture()
+        self.papers = [{"id": PAPER.id, "title": PAPER.title, "why": ""}]
+        self.registry, self.quote = {PAPER.id: PAPER}, "Registries make every system better and faster."
+        self.assertEqual(self.run_loop(), NEEDS_PERSON)
+        self.assertEqual(self.task("M1.1").papers, [])
+
+    def test_a_paper_the_validator_left_out_does_not_count(self):
+        self.architecture()
+        self.papers = [{"id": PAPER.id, "title": PAPER.title, "why": ""}]
+        self.registry, self.stands = {PAPER.id: PAPER}, ""
+        self.assertEqual(self.run_loop(), NEEDS_PERSON)
+
+    def test_papers_that_disagree_bring_in_a_person(self):
+        self.architecture()
+        self.papers = [{"id": paper.id, "title": paper.title, "why": ""} for paper in (PAPER, OTHER)]
+        self.registry = {PAPER.id: PAPER, OTHER.id: OTHER}
+        self.assertEqual(self.run_loop(), NEEDS_PERSON)
+        self.assertIn("speaks for it", self.task("M1.1").question)
+        self.assertIn("speaks against it", self.task("M1.1").question)
+        self.assertEqual(self.titles("researcher"), ["decide"], "a second search would not settle it")
 
     def test_invented_papers_are_never_weighed(self):
         self.architecture()
         self.papers = [{"id": "arXiv:9999.99999", "title": "Made up", "why": ""}, {"id": PAPER.id, "title": "Another title altogether", "why": ""}]
-        self.registry, self.supporting = {PAPER.id: PAPER}, [PAPER.id]
+        self.registry = {PAPER.id: PAPER}
         self.assertEqual(self.run_loop(), NEEDS_PERSON)
         self.assertNotIn(("validator", "decide", "opus"), self.calls)
         self.assertIn("is not in the public registry", self.task("M1.1").question)

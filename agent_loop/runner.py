@@ -13,9 +13,10 @@ from agent_loop.state import State, Task
 FINISHED, NEEDS_PERSON, LIMIT_REACHED = 0, 2, 3
 SMALLEST_CALL_USD = 0.05
 WHY = {
-    "architecture": "this changes the architecture, and no research paper that supports it could be confirmed",
+    "architecture": "this changes the architecture, and no research paper settles it",
     "stuck": "this did not succeed after every allowed try",
 }
+STANDS = {"supports": "speaks for it", "opposes": "speaks against it", "indirect": "says nothing direct about it"}
 
 
 class Refused(Exception):
@@ -155,36 +156,58 @@ class Runner:
         evidence, looked_at, question = self.state.evidence(task), [], ""
         for _ in range(self.limits["research_rounds"]):
             answer = self.ask(task, "researcher", "looks for papers on", prompts.research(task, evidence, looked_at), prompts.RESEARCH)
-            question, real, trouble = answer["question"], [], ""
-            for claim in answer["papers"]:
-                name = f"{claim['id']} {claim['title']}"
-                try:
-                    paper = self.lookup(claim["id"])
-                except papers.Unreachable as error:
-                    trouble = str(error)
-                    looked_at.append(f"{name}: could not be checked")
-                    continue
-                if paper is None:
-                    looked_at.append(f"{name}: is not in the public registry")
-                elif not papers.same_title(paper.title, claim["title"]):
-                    looked_at.append(f"{name}: that ID belongs to another paper, '{paper.title}'")
-                elif paper not in real:
-                    real.append(paper)
-            if real:
-                verdict = self.ask(task, "validator", "weighs the papers for", prompts.weigh(task, evidence, real), prompts.weigh_shape(real))
-                supporting = [paper for paper in real if paper.id in verdict["supporting"]]
-                if supporting:
-                    for paper in supporting:
-                        papers.save(self.root, paper)
-                    task.papers = [f"{paper.id} {paper.title} ({paper.file})" for paper in supporting]
-                    self.save()
-                    self.git.commit(f"{task.id}: Save the research behind a decision\n\n{verdict['reason']}", papers.LIBRARY)
-                    return
-                looked_at.append(f"{', '.join(paper.id for paper in real)}: {verdict['reason']}")
-            if trouble:
-                looked_at.append(f"{trouble}. Once it answers again, use `retry`, and the search starts over.")
+            question = answer["question"]
+            real, trouble = self.confirm(answer["papers"], looked_at)
+            opposed = self.weigh(task, evidence, real, looked_at) if real else False
+            if task.papers:
+                return
+            if opposed or trouble:  # searching more would not settle it
                 break
         self.block(task, "architecture", question + prompts.section("What was found:", looked_at))
+
+    def confirm(self, claims: list[dict], looked_at: list[str]) -> tuple[dict[papers.Paper, str], str]:
+        """The papers that the public registry knows under the claimed title, each with the researcher's note."""
+        real, trouble = {}, ""
+        for claim in claims:
+            name = f"{claim['id']} {claim['title']}"
+            try:
+                paper = self.lookup(claim["id"])
+            except papers.Unreachable as error:
+                trouble = str(error)
+                looked_at.append(f"{name}: could not be checked. {claim['why']}")
+                continue
+            if paper is None:
+                looked_at.append(f"{name}: is not in the public registry")
+            elif not papers.same_title(paper.title, claim["title"]):
+                looked_at.append(f"{name}: that ID belongs to another paper, '{paper.title}'")
+            else:
+                real[paper] = claim["why"]
+        if trouble:
+            looked_at.append(f"{trouble}. Once it answers again, use `retry`, and the search starts over.")
+        return real, trouble
+
+    def weigh(self, task: Task, evidence: list[str], real: dict[papers.Paper, str], looked_at: list[str]) -> bool:
+        """Accept the papers when an abstract speaks for the decision and none speaks against it. Tell if one does."""
+        answer = self.ask(task, "validator", "weighs the papers for", prompts.weigh(task, evidence, real), prompts.weigh_shape(real))
+        verdicts = {verdict["id"]: verdict for verdict in answer["verdicts"]}
+        supporting, opposed = {}, False
+        for paper, note in real.items():
+            verdict = verdicts.get(paper.id, {"stands": "indirect"})
+            stands = verdict["stands"]
+            if stands == "supports" and not papers.quotes(paper, verdict["quote"]):
+                stands = "indirect"
+            if stands == "supports":
+                supporting[paper] = verdict["quote"]
+            opposed = opposed or stands == "opposes"
+            looked_at.append(f"{paper.id} {paper.title}: {STANDS[stands]}. {note}")
+        looked_at.append(f"The validator's view: {answer['reason']}")
+        if supporting and not opposed:
+            for paper in supporting:
+                papers.save(self.root, paper)
+            task.papers = [f'{paper.id} {paper.title} ({paper.file}): "{quote}"' for paper, quote in supporting.items()]
+            self.save()
+            self.git.commit(f"{task.id}: Save the research behind a decision\n\n{answer['reason']}", papers.LIBRARY)
+        return opposed
 
     def work(self, task: Task) -> None:
         role, patch, start = self.roles[task.owner], self.state.patch(task), self.git.head()

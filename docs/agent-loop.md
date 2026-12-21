@@ -11,7 +11,7 @@ flowchart TD
     T --> Q{"Is it an architecture decision?"}
     Q -- no --> W["The owner role builds it"]
     Q -- yes --> R["researcher looks for papers"]
-    R --> V{"Is there a real paper that supports it?"}
+    R --> V{"Does a real paper settle it?"}
     V -- yes --> W
     V -- no --> H["Notice to a person"]
     H -- "your answer" --> W
@@ -36,7 +36,7 @@ You can stop it at any moment with Ctrl-C. Everything it knows is saved in `.loo
 
 ## When it needs you
 
-There are two cases. The first is an architecture decision for which no research paper could be confirmed. The second is a task that failed on every allowed try.
+There are two cases. The first is an architecture decision that no research paper settles. The second is a task that failed on every allowed try.
 
 The loop then writes a notice to `.loop/notices.md`, goes on with the steps that don't depend on the answer, and ends with exit code 2 when nothing else is left to do. A notice says what has to be decided, what was already looked at, and which command answers it. `python3 -m agent_loop answer M1.2 "your decision"` lets the task go on with your words as its instruction. `python3 -m agent_loop retry M1.2` lets it try again as it is, which helps when you fixed something outside, such as the network. `python3 -m agent_loop drop M1.2` leaves it out. You can answer while the loop is running.
 
@@ -46,7 +46,7 @@ To get notices on your phone or in a chat, put a command in `notify_command` in 
 
 Three things look for it, because one alone would miss some. The planner marks a step when it changes the core contract, a boundary between subsystems, or how parts talk to each other. The loop itself looks at the files that changed, and everything listed under `architecture` in `loop.json` counts. The reviewer reads the finished change and can still say that it makes a new decision. If any of the three finds one, the work is set aside until there is a paper or an answer from you.
 
-A paper counts only after three tests. The loop looks up its arXiv ID or DOI in the public registry, so an invented paper is dropped. The title has to match that ID. Then the `validator` reads the real abstract and decides whether it supports this decision, because a paper on the same topic is not yet evidence. Accepted papers are saved in `docs/research/`, so later decisions find them first. When the registry can't be reached, no paper can be confirmed, so the question comes to you.
+A paper counts only after three tests. The loop looks up its arXiv ID or DOI in the public registry, so an invented paper is dropped. The title has to match that ID. Then the `validator` reads the real abstract and copies the sentence that speaks for the decision, and the loop checks that the sentence is really there. A paper that only comes close doesn't count, and one paper that speaks against the decision is enough to bring the question to you. Accepted papers are saved in `docs/research/`, so later decisions find them first. When the registry can't be reached, no paper can be confirmed, so the question comes to you.
 
 ## Which model does what
 
