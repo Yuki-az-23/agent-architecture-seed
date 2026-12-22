@@ -1,0 +1,56 @@
+import ast
+import sys
+import unittest
+from pathlib import Path
+
+from core import Adapter, Context, Kind, Module, Plugin
+
+CORE = Path(__file__).resolve().parents[1] / "core"
+
+MODULE_METHODS = {
+    "name": "example",
+    "start": lambda self, context: context.publish("ready", True),
+    "stop": lambda self: None,
+}
+CONTEXT_METHODS = {
+    "publish": lambda self, key, value: None,
+    "read": lambda self, module, key: None,
+}
+
+
+class CoreContractTests(unittest.TestCase):
+    def test_complete_examples_can_be_created(self):
+        for base in (Module, Adapter, Plugin):
+            with self.subTest(base=base.__name__):
+                example = type("Example", (base,), MODULE_METHODS)()
+                self.assertIsInstance(example, Module)
+                self.assertEqual(example.name, "example")
+        self.assertIsInstance(type("Example", (Context,), CONTEXT_METHODS)(), Context)
+
+    def test_a_missing_required_method_is_refused(self):
+        cases = [(base, MODULE_METHODS) for base in (Module, Adapter, Plugin)] + [(Context, CONTEXT_METHODS)]
+        for base, methods in cases:
+            for missing in methods:
+                with self.subTest(base=base.__name__, missing=missing):
+                    rest = {name: value for name, value in methods.items() if name != missing}
+                    with self.assertRaisesRegex(TypeError, missing):
+                        type("Example", (base,), rest)()
+
+    def test_only_adapters_and_plugins_can_be_registered(self):
+        self.assertEqual([kind.name for kind in Kind], ["ADAPTER", "PLUGIN"])
+
+    def test_core_imports_only_the_standard_library_and_itself(self):
+        for path in CORE.rglob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Import):
+                    names = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom) and not node.level:
+                    names = [node.module]
+                else:
+                    continue
+                for name in names:
+                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"core"}, path.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

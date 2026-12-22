@@ -1,5 +1,5 @@
 {
-  "spent_usd": 1.8436,
+  "spent_usd": 2.1406,
   "tasks": [
     {
       "id": "M1",
@@ -167,16 +167,16 @@
         "`.project-manifest.json` lists `core`, and `python3 -m agent_loop check` passes.",
         "This step's change leaves `test/test_validate_project.py` and `scripts/project_manifest.py` untouched."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "core-architect",
       "kind": "architecture",
       "needs": [],
       "tries": 1,
-      "error": "The task can't be done as written: once `.project-manifest.json` lists `core`, the guarded test `test_the_project_passes` in test/test_validate_project.py always fails. Its setUp copies the real manifest into a temporary project but not `core/`, so the validator there calls the manifest out of date. Every later step that adds a subsystem folder will hit the same failure.\n\nA person needs to change that guarded file. I suggest one line at the end of setUp, after `(self.root / \"test\").mkdir()`: `subprocess.run([sys.executable, \"scripts/project_manifest.py\"], cwd=self.root, check=True, capture_output=True)`. I have not run this fix. The real manifest would still be compared with the real folders by the `contract` check. I did not work around it in scripts/project_manifest.py, because no listed decision covers that and it would weaken the check.\n\nThe rest is written and left uncommitted: core/__init__.py, core/contract.py, test/test_core.py and the regenerated manifest. The 4 core tests pass, as do the `contract` and `role map` checks, and the guarded test is the only failure among 89 tests. After the test is fixed, retry M1.1 with this work.",
+      "error": "",
       "advice": [],
       "papers": [],
       "decision": "A) The start-up code registers every adapter and plugin by hand, one line each, so it is always visible what runs and in which order. Each test gets its own registry.",
-      "summary": "",
+      "summary": "The new standard-library-only package `core/` defines the contract: `Module`, `Adapter`, `Plugin`, `Kind` and `Context`. It documents that adapters and plugins are registered explicitly by kind and name, and that a module writes shared state only under its own name. Tests show that complete examples can be created and incomplete ones are refused, and the manifest now lists `core`.",
       "why": "architecture",
       "question": "How should the program find its adapters and plugins?\n\nA) Start-up code registers each one. For: you see which parts load and in what order, and each test gets its own list. Against: one extra line per part.\n\nB) Importing a file adds it to one shared list. For: no start-up line. Against: a forgotten import drops a part, and tests can affect each other.\n\nC) The program scans and finds them. For: new parts appear without editing start-up code. Against: harder to see what will run.\n\nI'd take A, and let each module write only its own shared values. This is engineering judgement: I found no research comparing these options.\nWhat was found:\n- arXiv:2101.09077 An Empirical Study of Flaky Tests in Python: says nothing direct about it\n- arXiv:2609.14791 Python Import as an Execution Boundary: An Empirical Study of Bugs, Vulnerabilities, and Analysis Gaps: says nothing direct about it\n- arXiv:2205.06381 Analyzing Impact of Dependency Injection on Software Maintainability: says nothing direct about it\n- The validator's view: None of the abstracts compares explicit registration with an import-filled global registry or automatic discovery: they report on flaky-test causes, bugs from code that runs at import, and a dependency-injection metric, so each needs an added step of inference to bear on this decision.\n"
     },
