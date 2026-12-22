@@ -14,7 +14,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent_loop import config, roles
-from scripts.project_manifest import MILESTONES, MODULES, build_manifest
+from scripts.project_manifest import MILESTONES, build_manifest, find_repo_dirs
 from scripts.self_update import REQUIRED_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,8 +34,8 @@ def find_problems() -> list[str]:
     contract = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     problems += [f"AGENTS.md: does not list the role `{p.stem}`" for p in roles.files(ROOT) if f"`{p.stem}`" not in contract]
 
-    for module in MODULES:
-        if module != "docs" and (ROOT / module).is_dir() and not list((ROOT / "test").glob(f"test_{module}*.py")):
+    for module in find_repo_dirs():
+        if module != "docs" and not list((ROOT / "test").glob(f"test_{module}*.py")):
             problems.append(f"{module}/: has no tests, add test/test_{module}.py")
 
     manifest = ROOT / ".project-manifest.json"
