@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PARTS = [".claude", ".codex", "agent_loop", "docs", "scripts", ".gitignore", ".project-manifest.json", "AGENTS.md", "README.md", "loop.json"]
+PARTS = [".claude", ".codex", "agent_loop", "docs", "scripts", ".gitignore", "AGENTS.md", "README.md", "loop.json"]
 
 
 class ValidateProjectTests(unittest.TestCase):
@@ -24,6 +24,8 @@ class ValidateProjectTests(unittest.TestCase):
             else:
                 shutil.copy(source, self.root / part)
         (self.root / "test").mkdir()
+        # The copy has no subsystem folders, so it needs a manifest of its own.
+        subprocess.run([sys.executable, "scripts/project_manifest.py"], cwd=self.root, check=True, capture_output=True)
 
     def validate(self):
         done = subprocess.run([sys.executable, "scripts/validate_project.py"], cwd=self.root, capture_output=True, text=True)
