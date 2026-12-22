@@ -1,5 +1,5 @@
 {
-  "spent_usd": 3.6738,
+  "spent_usd": 4.8903,
   "tasks": [
     {
       "id": "M1",
@@ -33,7 +33,7 @@
         "Subscribers receive events in order, and a replayed stream gives them the same events as the first run.",
         "Raw provider data stays behind an adapter in `adapters/`."
       ],
-      "status": "new",
+      "status": "waiting",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -232,6 +232,85 @@
       "papers": [],
       "decision": "",
       "summary": "The new `kernel/` package starts modules in the order they were added and stops them in reverse, creating them through the registry by kind and name when asked. It keeps shared state per module name, refuses any step outside its lifecycle table, and cleans up and reports when a module fails to start or stop. `docs/kernel.md` explains the contract, registration and lifecycle and summarizes M1; its usage example was not run on its own.",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M2.1",
+      "title": "Define how events pass between modules in core/",
+      "detail": "Milestone M2, subsystem core. `core/` has `Module`, `Adapter`, `Plugin`, `Kind` and `Context`, but nothing for events. Decide how an event looks and how it travels from an adapter through the data engine to other modules, and add only those interfaces to `core/contract.py`, exported from `core/__init__.py`.\n\nDecision to settle: where does the boundary between raw provider data and canonical events lie, and how are events handed over?\n\nRecommended: the adapter translates provider fields into canonical fields and submits them to an interface in `core/`. The data engine behind it checks them against its schema, gives each event the next sequence number, and delivers it synchronously to subscribers, in one order for all. Modules import only `core/`, and find the data engine's interface through the existing `Context` (`publish` and `read`), so the kernel and registry stay unchanged. A replay sends recorded events through the same delivery path.\n\nAlternatives: (B) the adapter passes raw payloads and the data engine normalizes them, which lets provider formats into `data/`; (C) delivery through queues or threads, which separates slow subscribers but makes order and replay harder to guarantee.\n\nWith the recommended choice, add: an immutable `Event` with type, source, provider time, sequence number and read-only data fields; an abstract interface for submitting canonical fields; and an abstract interface for subscribing a callable. Each docstring states what a caller and an implementer can rely on, including order. Concrete event types, validation, delivery and recording belong to `data/` in the next step. Extend `test/test_core.py`.",
+      "done_when": [
+        "`core/` defines an immutable `Event` and abstract interfaces for submitting and subscribing, each with a docstring that says what callers and implementers can rely on.",
+        "The docstrings in `core/` state where raw provider data ends, who validates and numbers events, and in which order subscribers receive them.",
+        "`core/` still imports only the standard library and itself, and contains no provider name, concrete event type, validation or delivery code.",
+        "`test/test_core.py` shows that an `Event` and its data can't be changed after creation, and that an implementation lacking a required method is refused.",
+        "`python3 -m agent_loop check` passes."
+      ],
+      "status": "blocked",
+      "owner": "core-architect",
+      "kind": "architecture",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "architecture",
+      "question": "Where should raw provider data become our standard events, and how should they be delivered?\nA (recommended): adapters translate; the data engine checks, numbers and delivers events one by one. For: provider formats stay out, simple order and replay. Against: a slow subscriber delays everyone.\nB: the data engine translates. For: translation in one place. Against: provider formats leak into data/, conflicting with the current milestone rule.\nC: queues or threads. For: slow subscribers are isolated. Against: order and replay need extra work.\nI would take A. The papers touch only ordering and replay, not the boundary.\nWhat was found:\n- doi:10.1145/3312527 Online event processing: says nothing direct about it\n- arXiv:2301.02444 High-Performance Deterministic Concurrency using Lingua Franca: says nothing direct about it\n- arXiv:2103.00170 Data Management in Microservices: State of the Practice, Challenges, and Research Directions: says nothing direct about it\n- arXiv:2104.01146 An Empirical Characterization of Event Sourced Systems and Their Schema Evolution -- Lessons from Industry: says nothing direct about it\n- The validator's view: None of the four abstracts states a finding about where raw provider data should become canonical events or about synchronous, single-order delivery between in-process modules; the closest, on Lingua Franca, shows that deterministic concurrency can perform well, which weakens the case against threads but does not test this choice, so a person should decide.\n- arXiv:1805.06267 Efficient and Deterministic Record & Replay for Actor Languages: says nothing direct about it\n- arXiv:2105.00069 Unbiased Deterministic Total Ordering of Parallel Simulations with Simultaneous Events: says nothing direct about it\n- arXiv:2408.00440 An Empirical Study on Challenges of Event Management in Microservice Architectures: says nothing direct about it\n- The validator's view: None of the abstracts tests where raw provider data should become canonical events or compares synchronous with queued delivery inside one process: they show only that actor programs can be replayed from traces at low overhead, that parallel simulations need a consistent total event order, and that microservice developers struggle with ordering and schemas, so applying any of them here takes an extra step and a person should decide.\n"
+    },
+    {
+      "id": "M2.2",
+      "title": "Build the data engine with schema, delivery and replay",
+      "detail": "Milestone M2, subsystem data. Create the package `data/` with a data engine that is a `core.Module` and implements the event interfaces that the earlier step added to `core/contract.py`. Follow the decision recorded there. Use only the standard library and `core`.\n\nSchema: declare the canonical event types in one place, with the required fields and the type of each. Start with one or two market data types, such as a trade and a quote, and keep prices and quantities exact with `Decimal`. Refuse an unknown type, a missing or unexpected field, a wrong type, a non-finite number and a time without a time zone. The error is a specific class that names the event type and the field. A refused input uses no sequence number and reaches no subscriber or recording.\n\nDelivery: number accepted events without gaps and deliver each to all subscribers in the order they subscribed. Define and document what happens when a subscriber raises and when a subscriber submits another event during delivery. Neither may change the order that others see.\n\nRecording and replay: write accepted events as JSON Lines to a text stream supplied by the caller, and replay such a stream through the same validation and delivery path, keeping the original sequence numbers and times. A damaged line or a gap in the sequence is refused with an error that gives the line number. The tamper-evident journal and crash recovery belong to M6, and choosing live or replay mode belongs to M5, so leave them out.\n\nWhen started by the kernel, the engine makes itself reachable through `Context` as the contract says. Add `test/test_data.py` and regenerate the manifest with `python3 scripts/project_manifest.py`.",
+      "done_when": [
+        "Every canonical event type and its fields are declared in one place in `data/`, and tests show that each kind of invalid input is refused with an error naming the event type and the field.",
+        "A test shows that refused input reaches no subscriber or recording and leaves no gap in the sequence numbers.",
+        "Tests with at least two subscribers show that all receive the same events in the same order, including when one raises and when one submits an event during delivery.",
+        "A test records a run, replays it into a new engine, and finds the received events equal to the first run, including sequence numbers, times and `Decimal` values.",
+        "Tests show that a damaged line and a sequence gap in a recording are refused with the line number.",
+        "`data/` imports only the standard library and `core`, `.project-manifest.json` lists `data`, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "data-engineer",
+      "kind": "change",
+      "needs": [
+        "M2.1"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M2.3",
+      "title": "Add an example adapter and test the full event path",
+      "detail": "Milestone M2, subsystem adapters. Create the package `adapters/` with one example adapter that is a `core.Adapter`. It takes raw messages of an invented provider from an iterable given to its constructor, so it needs no network. The raw format should clearly differ from the canonical one, for example short field names, prices as strings and times in epoch milliseconds. The adapter translates each message into canonical fields and submits them through the interface in `core/`, which it finds through `Context`. It does not import `data/`. A raw message it can't translate is refused with a clear error that names the adapter and the problem. Provide an explicit method that feeds the messages after the kernel has started, so that no subscriber misses one.\n\nAdd `test/test_adapters.py`. Its main test registers the adapter in a `Registry`, starts a `Kernel` with the data engine from `data/`, a subscribing example module and the adapter, feeds the raw messages, records them, and replays the recording into a second kernel without the adapter. The subscriber must receive the same events both times.\n\nWrite `docs/data-engine.md` in the style of `docs/kernel.md`: the event schema, the path from adapter to subscriber, the order in which to add modules to the kernel, errors, recording and replay, and a short M2 summary. In `docs/kernel.md`, correct the statement that there are no real adapters yet if it no longer holds. Regenerate the manifest with `python3 scripts/project_manifest.py`.",
+      "done_when": [
+        "The adapter in `adapters/` is created through the registry, and a test shows its raw messages arriving at a subscriber as canonical events.",
+        "A test runs the kernel with adapter, data engine and subscriber, then replays the recording without the adapter, and the subscriber receives equal events in both runs.",
+        "A test shows that a malformed raw message is refused with an error naming the adapter and the problem, and that no event is delivered for it.",
+        "The provider's raw field names occur only in `adapters/` and its tests, and import tests show that `adapters/` does not import `data/` and `data/` does not import `adapters/`.",
+        "`docs/data-engine.md` describes the schema, delivery order, errors, recording and replay as the code has them, and summarizes M2.",
+        "`.project-manifest.json` lists `adapters`, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "adapter-specialist",
+      "kind": "change",
+      "needs": [
+        "M2.1",
+        "M2.2"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
       "why": "",
       "question": ""
     }
