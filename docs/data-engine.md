@@ -30,8 +30,13 @@ Every event has these attributes:
 | --- | --- |
 | `trade` | `symbol` (`str`), `price`, `quantity` (`Decimal`) |
 | `quote` | `symbol` (`str`), `bid_price`, `bid_quantity`, `ask_price`, `ask_quantity` (`Decimal`) |
+| `order_accepted` | `order_id` (`str`) |
+| `order_filled` | `order_id`, `fill_id`, `symbol`, `side` (`str`), `price`, `quantity` (`Decimal`) |
+| `order_rejected` | `order_id`, `reason` (`str`) |
 
 All fields of a type are required, no others are allowed, each must have exactly the listed type, and a `Decimal` must be finite. The time zone of `time` is kept as its fixed UTC offset.
+
+The `order_` types are the results of an order, which an adapter submits. `order_id` is the `id` of the `OrderRequest`. In a fill, `side` is `buy` or `sell`, `quantity` is that of this fill alone, and `fill_id` stays the same when the fill is reported again. The schema checks only that `side` is a `str`.
 
 ## From adapter to subscriber
 

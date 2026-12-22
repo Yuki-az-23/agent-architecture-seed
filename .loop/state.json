@@ -1,5 +1,5 @@
 {
-  "spent_usd": 9.5515,
+  "spent_usd": 10.9772,
   "tasks": [
     {
       "id": "M1",
@@ -374,7 +374,7 @@
         "A test covers an adapter that raises during the hand-over, with the outcome the contract in `core/` describes.",
         "A test confirms that `execution/` imports neither `adapters/` nor `data/`, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "execution-engineer",
       "kind": "change",
       "needs": [
@@ -386,7 +386,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The execution engine queues place-order commands, handles them one per explicit call in first-in, first-out order, and sends an order to the named adapter only after every risk check approves it. Acceptances, fills and rejections come back as the new canonical events `order_accepted`, `order_filled` and `order_rejected`; repeated fills count once, and results that don't fit are logged and change nothing. When the hand-over raises, the order stays open and is never sent again.",
       "why": "",
       "question": ""
     },

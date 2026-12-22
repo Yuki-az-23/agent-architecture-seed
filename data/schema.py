@@ -26,6 +26,22 @@ SCHEMAS: Mapping[str, Mapping[str, type]] = MappingProxyType({
         "ask_price": Decimal,
         "ask_quantity": Decimal,
     }),
+    # The results of an order. `order_id` is the `id` of its `core.OrderRequest`.
+    "order_accepted": MappingProxyType({
+        "order_id": str,
+    }),
+    "order_filled": MappingProxyType({
+        "order_id": str,
+        "fill_id": str,  # the same when the fill is reported again
+        "symbol": str,
+        "side": str,  # the value of a `core.Side`
+        "price": Decimal,
+        "quantity": Decimal,  # of this fill alone
+    }),
+    "order_rejected": MappingProxyType({
+        "order_id": str,
+        "reason": str,
+    }),
 })
 
 

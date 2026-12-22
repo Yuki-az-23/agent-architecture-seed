@@ -56,6 +56,16 @@ class SchemaTests(unittest.TestCase):
             {
                 "trade": {name: type(value) for name, value in TRADE.items()},
                 "quote": {name: type(value) for name, value in QUOTE.items()},
+                "order_accepted": {"order_id": str},
+                "order_filled": {
+                    "order_id": str,
+                    "fill_id": str,
+                    "symbol": str,
+                    "side": str,
+                    "price": Decimal,
+                    "quantity": Decimal,
+                },
+                "order_rejected": {"order_id": str, "reason": str},
             },
         )
 
