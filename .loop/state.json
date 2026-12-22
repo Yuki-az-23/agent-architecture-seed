@@ -1,5 +1,5 @@
 {
-  "spent_usd": 7.131,
+  "spent_usd": 8.9364,
   "tasks": [
     {
       "id": "M1",
@@ -55,7 +55,7 @@
         "A command that fails its risk check stops before it reaches an adapter.",
         "Fills, partial fills and rejections are handled and tested against an example adapter."
       ],
-      "status": "new",
+      "status": "waiting",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -311,6 +311,110 @@
       "papers": [],
       "decision": "",
       "summary": "M2.3 (adapters): `adapters/` now has `ExampleAdapter`, which translates an invented provider's raw trades into canonical events, submits them on `feed()` and refuses malformed messages with `AdapterError`. Tests cover the path from adapter to subscriber and its replay without the adapter; `docs/data-engine.md` documents it, `docs/kernel.md` and the manifest are updated, and `python3 -m agent_loop check` passes (the code example in the new doc was not run).",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M3.1",
+      "title": "Define how orders reach adapters and results return",
+      "detail": "Milestone M3, subsystem core. Today `core/contract.py` has only the inbound path: adapters submit canonical events to `EventSink`, and `EventStream` delivers them. Nothing lets a module send an order to an adapter. Decide this and add only the interfaces and immutable value types to `core/`, with the rule in the package docstring of `core/__init__.py` and tests in `test/test_core.py`. No engine or adapter code.\n\nQuestions to settle: (1) how the execution engine hands an order to an adapter it knows only by name; (2) how acceptance, fills and rejections come back; (3) what it means when the hand-over raises.\n\nProposal to check against research or a person: an adapter that can trade publishes an order interface in its `Context`, and the execution engine reads it by adapter name when it sends. Results return only as canonical events through the existing `EventSink`, so they are numbered, recorded and replayable like all others, and M4 can compute positions from fills alone. The order carries the project's own order id, symbol, side, quantity and optional limit price, with `Decimal` numbers. A fill identifies its order and has its own fill id, so a repeated fill can be recognised. The contract must say that results may arrive before the hand-over call returns, because event delivery is synchronous, and whether an exception from that call guarantees that the order was not placed. Existing interfaces keep their meaning. Cancelling and amending orders are outside this milestone.",
+      "done_when": [
+        "`core/` has an interface for handing an order to an adapter and an immutable order type, both exported from `core/__init__.py` and naming no provider.",
+        "The docstrings in `core/` state how the execution engine finds the interface and the one path by which acceptances, fills and rejections return.",
+        "The docstrings state that a result can arrive before the hand-over returns, and what an exception from the hand-over means for the order.",
+        "`test/test_core.py` shows that an incomplete implementation can't be instantiated and that an order can't be changed.",
+        "The existing `Module`, `Adapter`, `Event`, `EventSink` and `EventStream` signatures are unchanged, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "blocked",
+      "owner": "core-architect",
+      "kind": "architecture",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "architecture",
+      "question": "How should orders reach an adapter, and what if sending raises an error?\n\nA) The adapter offers a send function, found by its name. Acceptances, fills and rejections return only as recorded events, possibly before sending finishes. An error means \"outcome unknown\": don't assume failure or blindly resend.\nFor: safe after timeouts. Against: orders can stay unresolved.\n\nB) Same, but an error guarantees no order was placed.\nFor: simpler retries. Against: adapters can't promise this after a lost reply.\n\nC) Sending returns the result directly.\nFor: simple to call. Against: a second, unrecorded result path, breaking rebuilding from events.\n\nI'd take A. No research found that settles this.\nWhat was found:\n- arXiv:2609.29095 Where Does Exactly-Once Live? Model, Harness, and Tool-Contract Effects on Duplicate Side Effects in LLM Agents: says nothing direct about it\n- arXiv:2611.06924 Replay Is a Family of Assertions: Fork-Safety in Event-Sourced Agent Runtimes: says nothing direct about it\n- The validator's view: Neither abstract tests handing orders to a named adapter through a published interface with results returning only as events: the first measures duplicate writes by LLM agents and only by inference bears on what an exception means or on carrying an own order id, and the second analyses replay and fork safety in agent runtimes, so a person should decide.\n"
+    },
+    {
+      "id": "M3.2",
+      "title": "Build the order state machine in execution/",
+      "detail": "Milestone M3, subsystem execution. `execution/` does not exist yet. Create the package with the lifecycle of one order, as pure logic without queue, adapter, events or I/O, so it does not depend on how orders travel.\n\nDeclare the states in an `Enum` and every allowed move in one table, in the style of `_MOVES` in `kernel/__init__.py`. Cover: created, approved by risk, sent, accepted by the provider, partially filled, filled, rejected. Filled and rejected are final. Allow a fill or rejection directly from sent, since a provider may skip the acceptance. Decide and document what a rejection after a partial fill does; the filled quantity must never be lost.\n\nAn order tracks its filled and remaining quantity as `Decimal`, and its rejection reason. A fill below the remaining quantity leads to partially filled, an exact one to filled. Refuse a zero, negative or non-finite fill and one above the remaining quantity. Every refusal raises a clear error naming the order, its state and the attempted move, and leaves the order unchanged.\n\nAdd `test/test_execution.py`, which `scripts/validate_project.py` requires for the new folder, and regenerate `.project-manifest.json` with `python3 scripts/project_manifest.py`.",
+      "done_when": [
+        "All order states are in one `Enum` and all allowed moves are in one table in `execution/`.",
+        "A test goes through every combination of state and move, and each one not in the table is refused with an error naming the order, state and move.",
+        "Tests show that several partial fills add up to filled, and that an overfill or a zero, negative or non-finite fill is refused and changes nothing.",
+        "A test shows that filled and rejected orders accept no further move.",
+        "`.project-manifest.json` lists `execution`, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "done",
+      "owner": "execution-engineer",
+      "kind": "change",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "M3.2 (execution): the new `execution/` package has `Order`, which moves through explicit states from created to filled or rejected using one table of allowed moves, and refuses any other move or invalid fill with an `OrderError` that leaves it unchanged. Fills add up exactly as `Decimal`, and an order rejected after a partial fill ends as rejected but keeps its filled quantity and reason.",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M3.3",
+      "title": "Build the execution engine with queue and risk gate",
+      "detail": "Milestone M3, subsystem execution, plus the result event types in `data/schema.py`. Build the module `execution` in `execution/` on the order interface in `core/` and the order state machine in `execution/`.\n\nFirst declare the canonical event types for order acceptance, fill and rejection in `SCHEMAS` in `data/schema.py`, following the contract in `core/`. Use only `str` and `Decimal` fields, which the recording supports. Update the table in `docs/data-engine.md` and the declared-types test in `test/test_data.py`.\n\nThe engine takes place-order commands into a first-in, first-out queue and handles them one at a time through an explicit call, without a hidden thread, so runs are repeatable. For each command it creates the order, runs the risk checks, and only then hands it to the named adapter. Risk checks are passed to the constructor and answer with approval or a reason; include simple limits such as maximum quantity. A failed check, or a check that raises, rejects the order with its reason. A duplicate order id is refused.\n\nMark the order as sent before calling the adapter, because results may arrive during that call. Treat an exception from the adapter as the contract in `core/` says. Subscribe to the event stream in `start` and apply results to orders. A repeated fill id must not count twice. A result for an unknown order or an illegal move is logged and changes nothing, since a subscriber must not raise. Orders can be looked up read-only by id. `execution/` must import neither `adapters/` nor `data/`. Test with a small fake adapter in `test/test_execution.py`, using the real kernel and data engine.",
+      "done_when": [
+        "A test shows that commands are handled in the order they were queued.",
+        "Tests show that a command whose risk check fails or raises ends as rejected with a reason, and the fake adapter's hand-over is never called.",
+        "Tests show an order reaching filled through partial fills, and rejected through a provider rejection, by events from the data engine, including results that arrive during the hand-over.",
+        "Tests show that a repeated fill id, an unknown order id and an illegal move leave all orders unchanged and do not stop later events.",
+        "A test covers an adapter that raises during the hand-over, with the outcome the contract in `core/` describes.",
+        "A test confirms that `execution/` imports neither `adapters/` nor `data/`, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "execution-engineer",
+      "kind": "change",
+      "needs": [
+        "M3.1",
+        "M3.2"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M3.4",
+      "title": "Add order handling to the example adapter and test it",
+      "detail": "Milestone M3, subsystem adapters. `ExampleAdapter` in `adapters/example.py` only turns raw trades into events. Let the example provider also take orders through the order interface in `core/`: translate a canonical order into the invented provider's own raw format, and translate its raw replies (accepted, partly filled, filled, rejected) into the canonical result events declared in `data/schema.py`, submitted to the `EventSink`. Replies are scripted by the test, need no network and use times from the script, so runs are repeatable. Raw field names stay inside `adapters/`. A reply that can't be translated raises `AdapterError`, as for trades. Extend the class or add a second example adapter, whichever keeps the existing trade behaviour and tests unchanged.\n\nAdd end-to-end tests that find the adapter through the registry and run it with the real kernel, data engine and execution engine. Write `docs/execution-engine.md` in the style of `docs/data-engine.md`: states and moves, path of a command, risk checks, result events, order of modules, errors, a runnable start-up example and an M3 summary. Correct the statement in `docs/data-engine.md` that the example provider sends trades only.",
+      "done_when": [
+        "An end-to-end test with the example adapter from the registry takes a queued command to filled in one fill, and another through several partial fills.",
+        "An end-to-end test shows a provider rejection ending as rejected with the provider's reason.",
+        "An end-to-end test shows that a command failing its risk check leaves the example provider with no received order.",
+        "Tests show that a malformed provider reply raises `AdapterError` and submits no event, and the existing trade tests pass unchanged.",
+        "`docs/execution-engine.md` lists the same states and moves as the table in `execution/`, and its start-up example runs.",
+        "`python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "adapter-specialist",
+      "kind": "change",
+      "needs": [
+        "M3.1",
+        "M3.3"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
       "why": "",
       "question": ""
     }
