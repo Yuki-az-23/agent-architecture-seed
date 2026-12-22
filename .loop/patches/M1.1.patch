@@ -1,0 +1,175 @@
+diff --git a/.project-manifest.json b/.project-manifest.json
+index a0233d5..27e30e2 100644
+--- a/.project-manifest.json
++++ b/.project-manifest.json
+@@ -13,6 +13,7 @@
+     ]
+   },
+   "modules": [
++    "core",
+     "docs"
+   ],
+   "milestones": [
+diff --git a/core/__init__.py b/core/__init__.py
+new file mode 100644
+index 0000000..d5697b8
+--- /dev/null
++++ b/core/__init__.py
+@@ -0,0 +1,17 @@
++"""The contract every module, adapter and plugin follows.
++
++Registration is explicit: the program's start-up code creates a registry
++object, registers a factory for each adapter and plugin by kind (`Kind`) and
++name, one line each, and hands the registry to the kernel. Importing a file
++registers nothing, and nothing is discovered by scanning. So the parts and
++their order stay visible, and each test can have its own registry.
++
++Shared state has one writer per value: a module writes shared state only under
++its own name, and can read what any module published (`Context`).
++
++This package holds interfaces only and names no provider.
++"""
++
++from core.contract import Adapter, Context, Kind, Module, Plugin
++
++__all__ = ["Adapter", "Context", "Kind", "Module", "Plugin"]
+diff --git a/core/contract.py b/core/contract.py
+new file mode 100644
+index 0000000..efb6552
+--- /dev/null
++++ b/core/contract.py
+@@ -0,0 +1,72 @@
++"""The interfaces of the core contract. See the package docstring for the rules."""
++
++from __future__ import annotations
++
++from abc import ABC, abstractmethod
++from enum import Enum
++
++
++class Kind(Enum):
++    """The two kinds of part that can be registered, each under a name.
++
++    Callers can rely on there being no other kind.
++    """
++
++    ADAPTER = "adapter"
++    PLUGIN = "plugin"
++
++
++class Context(ABC):
++    """What a module receives in `start`: its access to the shared state.
++
++    A context belongs to one module. The implementer must store what that
++    module publishes under the module's own name, so each value has one writer.
++    """
++
++    @abstractmethod
++    def publish(self, key: str, value: object) -> None:
++        """Set `key` under the receiving module's own name, replacing its earlier value."""
++
++    @abstractmethod
++    def read(self, module: str, key: str) -> object:
++        """Return what the module named `module` published as `key`.
++
++        Raise `KeyError` when it has published no such value.
++        """
++
++
++class Module(ABC):
++    """A part of the program that can be started and stopped.
++
++    An implementer must provide `name`, `start` and `stop`. A class that lacks
++    one of them can't be instantiated.
++    """
++
++    @property
++    @abstractmethod
++    def name(self) -> str:
++        """The name the module's shared state is published under. It must never change."""
++
++    @abstractmethod
++    def start(self, context: Context) -> None:
++        """Begin work. Use `context` for all shared state, and raise if starting fails."""
++
++    @abstractmethod
++    def stop(self) -> None:
++        """End work and release everything `start` acquired."""
++
++
++class Adapter(Module):
++    """A module that is the boundary to an outside provider.
++
++    An implementer must keep everything specific to the provider inside the
++    adapter. Callers can rely on the `Module` methods only.
++    """
++
++
++class Plugin(Module):
++    """A module that extends the project's own logic.
++
++    An implementer must not talk to an outside provider, which is an adapter's
++    job. Callers can rely on the `Module` methods only.
++    """
+diff --git a/test/test_core.py b/test/test_core.py
+new file mode 100644
+index 0000000..da75d34
+--- /dev/null
++++ b/test/test_core.py
+@@ -0,0 +1,56 @@
++import ast
++import sys
++import unittest
++from pathlib import Path
++
++from core import Adapter, Context, Kind, Module, Plugin
++
++CORE = Path(__file__).resolve().parents[1] / "core"
++
++MODULE_METHODS = {
++    "name": "example",
++    "start": lambda self, context: context.publish("ready", True),
++    "stop": lambda self: None,
++}
++CONTEXT_METHODS = {
++    "publish": lambda self, key, value: None,
++    "read": lambda self, module, key: None,
++}
++
++
++class CoreContractTests(unittest.TestCase):
++    def test_complete_examples_can_be_created(self):
++        for base in (Module, Adapter, Plugin):
++            with self.subTest(base=base.__name__):
++                example = type("Example", (base,), MODULE_METHODS)()
++                self.assertIsInstance(example, Module)
++                self.assertEqual(example.name, "example")
++        self.assertIsInstance(type("Example", (Context,), CONTEXT_METHODS)(), Context)
++
++    def test_a_missing_required_method_is_refused(self):
++        cases = [(base, MODULE_METHODS) for base in (Module, Adapter, Plugin)] + [(Context, CONTEXT_METHODS)]
++        for base, methods in cases:
++            for missing in methods:
++                with self.subTest(base=base.__name__, missing=missing):
++                    rest = {name: value for name, value in methods.items() if name != missing}
++                    with self.assertRaisesRegex(TypeError, missing):
++                        type("Example", (base,), rest)()
++
++    def test_only_adapters_and_plugins_can_be_registered(self):
++        self.assertEqual([kind.name for kind in Kind], ["ADAPTER", "PLUGIN"])
++
++    def test_core_imports_only_the_standard_library_and_itself(self):
++        for path in CORE.rglob("*.py"):
++            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
++                if isinstance(node, ast.Import):
++                    names = [alias.name for alias in node.names]
++                elif isinstance(node, ast.ImportFrom) and not node.level:
++                    names = [node.module]
++                else:
++                    continue
++                for name in names:
++                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"core"}, path.name)
++
++
++if __name__ == "__main__":
++    unittest.main()
