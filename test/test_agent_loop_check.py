@@ -1,7 +1,9 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from agent_loop import check, config
 
@@ -51,6 +53,14 @@ class CheckTests(unittest.TestCase):
         )
         result = self.check({"tests": "python3 -m unittest discover -s test"})
         self.assertEqual((result.ok, result.tests), (True, 1))
+
+    def test_no_compiled_files_stay_behind(self):
+        (self.root / "kernel").mkdir()
+        (self.root / "kernel/__init__.py").write_text("", encoding="utf-8")
+        with mock.patch.dict(os.environ):
+            os.environ.pop("PYTHONDONTWRITEBYTECODE", None)
+            self.assertTrue(self.check({"import": "python3 -c 'import kernel'"}).ok)
+        self.assertEqual([path.name for path in (self.root / "kernel").iterdir()], ["__init__.py"])
 
 
 if __name__ == "__main__":

@@ -18,6 +18,8 @@ class Done:
 
 
 def run(command: list[str], cwd: Path, minutes: float, stdin: str = "", env: dict | None = None) -> Done:
+    # Git ignores compiled files, so they would keep the folders of undone work alive.
+    env = {**(env or os.environ), "PYTHONDONTWRITEBYTECODE": "1"}
     with subprocess.Popen(
         command, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         encoding="utf-8", errors="replace", start_new_session=True,

@@ -34,7 +34,7 @@ SETTINGS = {
         "call_minutes": 1, "call_usd": 1, "run_minutes": 5, "run_usd": 100,
     },
 }
-# Plays `claude` in its own process: it plans one step, then leaves half a file and hangs, with a child that hangs too.
+# Plays `claude` in its own process: it plans one step, then leaves a new folder and half a file and hangs, with a child that hangs too.
 SLOW_CLAUDE = f"""#!{sys.executable}
 import json, os, subprocess, sys, time
 if "steps" in sys.argv[sys.argv.index("--json-schema") + 1]:
@@ -42,6 +42,9 @@ if "steps" in sys.argv[sys.argv.index("--json-schema") + 1]:
     print(json.dumps(dict(subtype="success", total_cost_usd=0.1, structured_output=dict(steps=[step]))))
 else:
     child = subprocess.Popen(["sleep", "60"])
+    os.makedirs("kernel", exist_ok=True)
+    open("kernel/__init__.py", "w").close()
+    subprocess.run([sys.executable, "-c", "import kernel"], check=True)
     open("half.txt", "w").write("half")
     open("bin/new", "w").write(f"{{os.getpid()}} {{child.pid}}")
     os.replace("bin/new", "bin/pids")
@@ -471,7 +474,7 @@ class RunnerTests(unittest.TestCase):
         self.git("commit", "-qm", "the loop itself")
         self.write("bin/claude", SLOW_CLAUDE)
         (self.root / "bin/claude").chmod(0o755)
-        env = {key: value for key, value in os.environ.items() if key != agent.INSIDE} | {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}"}
+        env = {key: value for key, value in os.environ.items() if key not in (agent.INSIDE, "PYTHONDONTWRITEBYTECODE")} | {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}"}
         for stop in (signal.SIGINT, signal.SIGTERM):
             loop = subprocess.Popen([sys.executable, "-m", "agent_loop", "run"], cwd=self.root, env=env, stdout=subprocess.PIPE, text=True)
             pids = self.root / "bin/pids"
@@ -483,6 +486,7 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(loop.returncode, 1)
             self.assertIn("Progress is saved", out)
             self.assertEqual(self.git("status", "--porcelain"), "")
+            self.assertFalse((self.root / "kernel").exists(), "a leftover folder would fail the next check")
             self.assertIn("half.txt", (self.root / ".loop/patches/M1.1.patch").read_text())
             self.assertTrue(wait_until(lambda: not any(map(is_running, agents)), 5), "an agent must not go on in secret")
 
