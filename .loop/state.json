@@ -1,5 +1,5 @@
 {
-  "spent_usd": 6.8232,
+  "spent_usd": 7.131,
   "tasks": [
     {
       "id": "M1",
@@ -33,7 +33,7 @@
         "Subscribers receive events in order, and a replayed stream gives them the same events as the first run.",
         "Raw provider data stays behind an adapter in `adapters/`."
       ],
-      "status": "waiting",
+      "status": "done",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -42,7 +42,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "An adapter now turns raw provider trades into canonical events, and the data engine checks them against an explicit schema, delivers them to subscribers in order and replays a recording as equal events. `python3 -m agent_loop check` passes (125 tests, including the full path from adapter to replay); my extra script for the documentation example and replay from a real file could not run without approval, so those two were only checked by reading.",
       "why": "",
       "question": ""
     },
