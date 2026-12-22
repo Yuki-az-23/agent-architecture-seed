@@ -1,5 +1,5 @@
 {
-  "spent_usd": 3.4261,
+  "spent_usd": 3.6738,
   "tasks": [
     {
       "id": "M1",
@@ -11,7 +11,7 @@
         "`kernel/` starts modules in a defined order, stops them in reverse order, and refuses an invalid lifecycle step.",
         "A test starts and stops a kernel with one example module that was found through the registry."
       ],
-      "status": "waiting",
+      "status": "done",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -20,7 +20,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "Start-up code can register adapters and plugins by kind and name, and the kernel creates them through the registry, starts them in the order added, stops them in reverse, and refuses invalid lifecycle steps. All four completion criteria are met by the code: the project check passes with 107 tests, including one that starts and stops an example module found through the registry. The usage example in `docs/kernel.md` was read but not run.",
       "why": "",
       "question": ""
     },
