@@ -1,5 +1,5 @@
 {
-  "spent_usd": 0.3344,
+  "spent_usd": 1.0851,
   "tasks": [
     {
       "id": "M1",
@@ -166,7 +166,7 @@
         "`test/test_core.py` shows that a complete example module, adapter and plugin can be created, and that one with a missing required method is refused.",
         "`.project-manifest.json` lists `core`, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "blocked",
       "owner": "core-architect",
       "kind": "architecture",
       "needs": [],
@@ -176,8 +176,8 @@
       "papers": [],
       "decision": "",
       "summary": "",
-      "why": "",
-      "question": ""
+      "why": "architecture",
+      "question": "How should the program find its adapters and plugins?\n\nA) Start-up code registers each one. For: you see which parts load and in what order, and each test gets its own list. Against: one extra line per part.\n\nB) Importing a file adds it to one shared list. For: no start-up line. Against: a forgotten import drops a part, and tests can affect each other.\n\nC) The program scans and finds them. For: new parts appear without editing start-up code. Against: harder to see what will run.\n\nI'd take A, and let each module write only its own shared values. This is engineering judgement: I found no research comparing these options.\nWhat was found:\n- arXiv:2101.09077 An Empirical Study of Flaky Tests in Python: says nothing direct about it\n- arXiv:2609.14791 Python Import as an Execution Boundary: An Empirical Study of Bugs, Vulnerabilities, and Analysis Gaps: says nothing direct about it\n- arXiv:2205.06381 Analyzing Impact of Dependency Injection on Software Maintainability: says nothing direct about it\n- The validator's view: None of the abstracts compares explicit registration with an import-filled global registry or automatic discovery: they report on flaky-test causes, bugs from code that runs at import, and a dependency-injection metric, so each needs an added step of inference to bear on this decision.\n"
     },
     {
       "id": "M1.2",
