@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
 from enum import Enum
+from types import MappingProxyType
 
 
 class Kind(Enum):
@@ -60,7 +64,8 @@ class Adapter(Module):
     """A module that is the boundary to an outside provider.
 
     An implementer must keep everything specific to the provider inside the
-    adapter. Callers can rely on the `Module` methods only.
+    adapter: it translates raw provider data into canonical fields and submits
+    those to an `EventSink`. Callers can rely on the `Module` methods only.
     """
 
 
@@ -70,3 +75,76 @@ class Plugin(Module):
     An implementer must not talk to an outside provider, which is an adapter's
     job. Callers can rely on the `Module` methods only.
     """
+
+
+@dataclass(frozen=True)
+class Event:
+    """Something that happened, in the project's canonical form.
+
+    Only the data engine creates events for delivery. Receivers can rely on an
+    event never changing, and on a replayed event being equal to the recorded
+    one, `sequence` included. `data` is a read-only copy of the mapping passed
+    in. The copy is shallow, so its values must be immutable themselves, such
+    as a tuple instead of a list.
+    """
+
+    type: str
+    """Which canonical event this is. It decides the fields in `data`."""
+
+    source: str
+    """The name of the module that submitted it."""
+
+    time: datetime
+    """When it happened according to the provider, with a time zone. It need not increase."""
+
+    sequence: int
+    """Its place in the one order of all events: one more than the event before it."""
+
+    data: Mapping[str, object] = field(hash=False)
+    """The canonical fields. Never raw provider data."""
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "data", MappingProxyType(dict(self.data)))
+
+
+class EventSink(ABC):
+    """Where adapters submit canonical fields. The data engine implements it.
+
+    Raw provider data ends before this interface: a caller must already have
+    translated the provider's names, units and formats into canonical ones.
+    """
+
+    @abstractmethod
+    def submit(self, type: str, source: str, time: datetime, data: Mapping[str, object]) -> None:
+        """Turn the fields, which mean the same as in `Event`, into the next event.
+
+        The implementer must check the fields against the schema of `type`,
+        and refuse values in `data` that are not immutable. It raises
+        `ValueError` for invalid fields, which then use up no sequence number
+        and reach no subscriber. Otherwise it gives the event the next
+        sequence number and delivers it as `EventStream` describes.
+
+        A caller can rely on every subscriber having received the event when
+        this returns. The exception is a call made by a subscriber while it
+        receives an event: the new event is delivered after the current one
+        has reached every subscriber, so this may return earlier.
+        """
+
+
+class EventStream(ABC):
+    """Where modules subscribe to events. The data engine implements it.
+
+    The implementer must deliver events synchronously, one at a time, in the
+    order of their sequence numbers. Each event reaches every subscriber, in
+    the order they subscribed, before the next event is delivered. A replay
+    must deliver the recorded events in this same way.
+    """
+
+    @abstractmethod
+    def subscribe(self, receive: Callable[[Event], None]) -> None:
+        """Call `receive` with each event whose delivery begins after this call.
+
+        Earlier events are not repeated. `receive` holds up all other
+        subscribers while it runs, so it must return soon, and it must handle
+        its own errors instead of raising.
+        """

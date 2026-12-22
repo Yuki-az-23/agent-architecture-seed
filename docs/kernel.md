@@ -9,6 +9,8 @@ The interfaces live in `core/`:
 - A `Module` has a `name` that never changes, `start(context)` and `stop()`. An `Adapter` is a module that talks to an outside provider. A `Plugin` is a module that extends the project's own logic.
 - A `Context` is a module's access to the shared state. The kernel gives each module its own when it starts it. `publish(key, value)` writes under the module's own name only. `read(module, key)` reads what any module published, and raises `KeyError` when there is no such value.
 
+`core/` also defines how events pass between modules: `Event`, `EventSink` and `EventStream`. The kernel takes no part in that; see the docstrings in `core/`.
+
 ## Registration
 
 The start-up code registers a factory for every adapter and plugin by hand in a `Registry`, one line each, and hands the registry to the kernel. Nothing is registered by an import or found by scanning.

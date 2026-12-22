@@ -1,9 +1,11 @@
 import ast
 import sys
 import unittest
+from dataclasses import FrozenInstanceError, fields
+from datetime import datetime, timezone
 from pathlib import Path
 
-from core import Adapter, Context, Kind, Module, Plugin
+from core import Adapter, Context, Event, EventSink, EventStream, Kind, Module, Plugin
 
 CORE = Path(__file__).resolve().parents[1] / "core"
 
@@ -16,6 +18,13 @@ CONTEXT_METHODS = {
     "publish": lambda self, key, value: None,
     "read": lambda self, module, key: None,
 }
+SINK_METHODS = {"submit": lambda self, type, source, time, data: None}
+STREAM_METHODS = {"subscribe": lambda self, receive: None}
+INTERFACES = [(Context, CONTEXT_METHODS), (EventSink, SINK_METHODS), (EventStream, STREAM_METHODS)]
+
+
+def example_event(data):
+    return Event("example", "adapter", datetime(2026, 1, 1, tzinfo=timezone.utc), 1, data)
 
 
 class CoreContractTests(unittest.TestCase):
@@ -25,16 +34,43 @@ class CoreContractTests(unittest.TestCase):
                 example = type("Example", (base,), MODULE_METHODS)()
                 self.assertIsInstance(example, Module)
                 self.assertEqual(example.name, "example")
-        self.assertIsInstance(type("Example", (Context,), CONTEXT_METHODS)(), Context)
+        for base, methods in INTERFACES:
+            with self.subTest(base=base.__name__):
+                self.assertIsInstance(type("Example", (base,), methods)(), base)
 
     def test_a_missing_required_method_is_refused(self):
-        cases = [(base, MODULE_METHODS) for base in (Module, Adapter, Plugin)] + [(Context, CONTEXT_METHODS)]
+        cases = [(base, MODULE_METHODS) for base in (Module, Adapter, Plugin)] + INTERFACES
         for base, methods in cases:
             for missing in methods:
                 with self.subTest(base=base.__name__, missing=missing):
                     rest = {name: value for name, value in methods.items() if name != missing}
                     with self.assertRaisesRegex(TypeError, missing):
                         type("Example", (base,), rest)()
+
+    def test_an_event_cannot_be_changed(self):
+        event = example_event({"value": 1})
+        for field in fields(Event):
+            with self.subTest(field=field.name):
+                with self.assertRaises(FrozenInstanceError):
+                    setattr(event, field.name, None)
+                with self.assertRaises(FrozenInstanceError):
+                    delattr(event, field.name)
+
+    def test_event_data_cannot_be_changed(self):
+        original = {"value": 1}
+        event = example_event(original)
+        with self.assertRaises(TypeError):
+            event.data["value"] = 2
+        with self.assertRaises(TypeError):
+            del event.data["value"]
+        original["value"] = 2
+        self.assertEqual(event.data, {"value": 1})
+
+    def test_events_with_the_same_fields_are_equal(self):
+        event, same = example_event({"value": 1}), example_event({"value": 1})
+        self.assertEqual(event, same)
+        self.assertEqual(hash(event), hash(same))
+        self.assertNotEqual(event, example_event({"value": 2}))
 
     def test_only_adapters_and_plugins_can_be_registered(self):
         self.assertEqual([kind.name for kind in Kind], ["ADAPTER", "PLUGIN"])

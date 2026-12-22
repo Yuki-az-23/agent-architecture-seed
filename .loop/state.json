@@ -1,5 +1,5 @@
 {
-  "spent_usd": 4.8903,
+  "spent_usd": 5.4647,
   "tasks": [
     {
       "id": "M1",
@@ -246,7 +246,7 @@
         "`test/test_core.py` shows that an `Event` and its data can't be changed after creation, and that an implementation lacking a required method is refused.",
         "`python3 -m agent_loop check` passes."
       ],
-      "status": "blocked",
+      "status": "done",
       "owner": "core-architect",
       "kind": "architecture",
       "needs": [],
@@ -254,8 +254,8 @@
       "error": "",
       "advice": [],
       "papers": [],
-      "decision": "",
-      "summary": "",
+      "decision": "A) Each adapter translates its provider's format into the project's standard events. The data engine checks them, numbers them and hands them on one by one, in one order for all receivers, so that a replay gives exactly the same events.",
+      "summary": "`core/` now defines how events pass between modules: an immutable `Event`, `EventSink` for adapters to submit canonical fields, and `EventStream` for modules to subscribe. The docstrings state that raw provider data ends in the adapter, that the data engine validates and numbers events, and that all subscribers receive them synchronously in sequence order, also in a replay. `Event.data` is a shallow read-only copy, so the contract requires its values to be immutable and the data engine must refuse others.",
       "why": "architecture",
       "question": "Where should raw provider data become our standard events, and how should they be delivered?\nA (recommended): adapters translate; the data engine checks, numbers and delivers events one by one. For: provider formats stay out, simple order and replay. Against: a slow subscriber delays everyone.\nB: the data engine translates. For: translation in one place. Against: provider formats leak into data/, conflicting with the current milestone rule.\nC: queues or threads. For: slow subscribers are isolated. Against: order and replay need extra work.\nI would take A. The papers touch only ordering and replay, not the boundary.\nWhat was found:\n- doi:10.1145/3312527 Online event processing: says nothing direct about it\n- arXiv:2301.02444 High-Performance Deterministic Concurrency using Lingua Franca: says nothing direct about it\n- arXiv:2103.00170 Data Management in Microservices: State of the Practice, Challenges, and Research Directions: says nothing direct about it\n- arXiv:2104.01146 An Empirical Characterization of Event Sourced Systems and Their Schema Evolution -- Lessons from Industry: says nothing direct about it\n- The validator's view: None of the four abstracts states a finding about where raw provider data should become canonical events or about synchronous, single-order delivery between in-process modules; the closest, on Lingua Franca, shows that deterministic concurrency can perform well, which weakens the case against threads but does not test this choice, so a person should decide.\n- arXiv:1805.06267 Efficient and Deterministic Record & Replay for Actor Languages: says nothing direct about it\n- arXiv:2105.00069 Unbiased Deterministic Total Ordering of Parallel Simulations with Simultaneous Events: says nothing direct about it\n- arXiv:2408.00440 An Empirical Study on Challenges of Event Management in Microservice Architectures: says nothing direct about it\n- The validator's view: None of the abstracts tests where raw provider data should become canonical events or compares synchronous with queued delivery inside one process: they show only that actor programs can be replayed from traces at low overhead, that parallel simulations need a consistent total event order, and that microservice developers struggle with ordering and schemas, so applying any of them here takes an extra step and a person should decide.\n"
     },
