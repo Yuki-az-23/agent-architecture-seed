@@ -1,5 +1,5 @@
 {
-  "spent_usd": 2.6052,
+  "spent_usd": 3.4261,
   "tasks": [
     {
       "id": "M1",
@@ -219,7 +219,7 @@
         "A test shows that one module can read the state another module published, and that a module writes only under its own name.",
         "`docs/kernel.md` describes the contract, registration and lifecycle as the code has them and summarizes M1, `.project-manifest.json` lists `kernel`, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "kernel-engineer",
       "kind": "change",
       "needs": [
@@ -231,7 +231,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The new `kernel/` package starts modules in the order they were added and stops them in reverse, creating them through the registry by kind and name when asked. It keeps shared state per module name, refuses any step outside its lifecycle table, and cleans up and reports when a module fails to start or stop. `docs/kernel.md` explains the contract, registration and lifecycle and summarizes M1; its usage example was not run on its own.",
       "why": "",
       "question": ""
     }
