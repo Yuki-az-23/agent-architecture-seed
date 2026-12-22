@@ -71,6 +71,7 @@ class ValidateProjectTests(unittest.TestCase):
 
     def test_subsystem_without_tests_fails(self):
         (self.root / "kernel").mkdir()
+        (self.root / "kernel/__init__.py").write_text("", encoding="utf-8")
         subprocess.run([sys.executable, "scripts/project_manifest.py"], cwd=self.root, check=True, capture_output=True)
         self.assert_problem("kernel/: has no tests")
         (self.root / "test/test_kernel.py").write_text("", encoding="utf-8")
@@ -78,7 +79,13 @@ class ValidateProjectTests(unittest.TestCase):
 
     def test_stale_manifest_fails(self):
         (self.root / "data").mkdir()
+        (self.root / "data/__init__.py").write_text("", encoding="utf-8")
         self.assert_problem(".project-manifest.json: is out of date")
+
+    def test_folder_with_only_compiled_files_is_ignored(self):
+        (self.root / "core/__pycache__").mkdir(parents=True)
+        (self.root / "core/__pycache__/__init__.cpython-313.pyc").write_bytes(b"")
+        self.assertEqual(self.validate()[0], 0)
 
     def test_milestones_that_drift_fail(self):
         self.edit("loop.json", "M2-data-engine", "M2-something-else")

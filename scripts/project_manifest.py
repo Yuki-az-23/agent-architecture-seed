@@ -79,7 +79,8 @@ def find_repo_dirs() -> List[str]:
     found = []
     for rel in MODULES:
         p = ROOT / rel
-        if p.exists() and p.is_dir():
+        # Git ignores compiled files, so they stay behind when it removes the source of a subsystem.
+        if any(f.is_file() and "__pycache__" not in f.parts for f in p.rglob("*")):
             found.append(rel)
     return found
 
