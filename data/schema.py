@@ -1,0 +1,72 @@
+"""The canonical event types. `SCHEMAS` is the one place that declares them.
+
+Every event also has a `source` (non-empty `str`) and a `time` (`datetime`
+with a time zone). Prices and quantities are `Decimal`, so they stay exact.
+Field types must be immutable and must be handled by the recording in
+`data.engine`, which knows `str` and `Decimal`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from datetime import datetime, timezone
+from decimal import Decimal
+from types import MappingProxyType
+
+SCHEMAS: Mapping[str, Mapping[str, type]] = MappingProxyType({
+    "trade": MappingProxyType({
+        "symbol": str,
+        "price": Decimal,
+        "quantity": Decimal,
+    }),
+    "quote": MappingProxyType({
+        "symbol": str,
+        "bid_price": Decimal,
+        "bid_quantity": Decimal,
+        "ask_price": Decimal,
+        "ask_quantity": Decimal,
+    }),
+})
+
+
+class SchemaError(ValueError):
+    """An event was refused. `event_type` and `field` say what was wrong."""
+
+    def __init__(self, event_type: object, field: object, problem: str) -> None:
+        super().__init__(f"event type {event_type!r}, field {field!r}: {problem}")
+        self.event_type = event_type
+        self.field = field
+
+
+def validate(
+    event_type: str, source: str, time: datetime, data: Mapping[str, object]
+) -> tuple[datetime, dict[str, object]]:
+    """Return the time and a copy of the fields, or raise `SchemaError`.
+
+    The time comes back with its UTC offset as a fixed time zone, which is what
+    a recording can keep, so that live and replayed times compare equal.
+    """
+    if not isinstance(event_type, str) or event_type not in SCHEMAS:
+        raise SchemaError(event_type, "type", "unknown event type")
+    if type(source) is not str or not source:
+        raise SchemaError(event_type, "source", "must be a non-empty str")
+    if type(time) is not datetime:
+        raise SchemaError(event_type, "time", "must be a datetime")
+    offset = time.utcoffset()
+    if offset is None:
+        raise SchemaError(event_type, "time", "has no time zone")
+    if not isinstance(data, Mapping):
+        raise SchemaError(event_type, "data", "must be a mapping")
+    fields, data = SCHEMAS[event_type], dict(data)
+    for name in fields:
+        if name not in data:
+            raise SchemaError(event_type, name, "is missing")
+    for name, value in data.items():
+        if name not in fields:
+            raise SchemaError(event_type, name, "is not expected")
+        # The exact type: a subclass could be mutable or not survive a replay.
+        if type(value) is not fields[name]:
+            raise SchemaError(event_type, name, f"must be {fields[name].__name__}, not {type(value).__name__}")
+        if type(value) is Decimal and not value.is_finite():
+            raise SchemaError(event_type, name, "is not a finite number")
+    return time.replace(tzinfo=timezone(offset), fold=0), data

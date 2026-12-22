@@ -16,6 +16,7 @@
     "core",
     "kernel",
     "registry",
+    "data",
     "docs"
   ],
   "milestones": [

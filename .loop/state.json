@@ -1,5 +1,5 @@
 {
-  "spent_usd": 5.4647,
+  "spent_usd": 6.1098,
   "tasks": [
     {
       "id": "M1",
@@ -271,7 +271,7 @@
         "Tests show that a damaged line and a sequence gap in a recording are refused with the line number.",
         "`data/` imports only the standard library and `core`, `.project-manifest.json` lists `data`, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "data-engineer",
       "kind": "change",
       "needs": [
@@ -282,7 +282,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The new `data/` engine accepts `trade` and `quote` events, refuses invalid input by event type and field, numbers events and delivers them to all subscribers in one order, and records them as JSON Lines that replay through the same path. During a replay, events submitted by subscribers are checked and dropped because the recording already holds them, so a subscriber cannot add new events to a replay. Scope: subsystem data, milestone M2; `python3 -m agent_loop check` passes (121 tests, including `test/test_data.py`) and the manifest lists `data`.",
       "why": "",
       "question": ""
     },
