@@ -1,5 +1,5 @@
 {
-  "spent_usd": 2.1406,
+  "spent_usd": 2.6052,
   "tasks": [
     {
       "id": "M1",
@@ -192,7 +192,7 @@
         "Two `Registry` objects share no entries, and `registry/` imports nothing from `kernel/`.",
         "`.project-manifest.json` lists `registry`, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "core-architect",
       "kind": "change",
       "needs": [
@@ -203,7 +203,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "Start-up code can register adapter and plugin factories by kind and name in a `Registry` object and create new objects from them. Duplicate names, unknown names and factories that return the wrong kind each raise a specific error naming the kind and the name.",
       "why": "",
       "question": ""
     },
