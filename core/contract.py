@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import Decimal
 from enum import Enum
 from types import MappingProxyType
 
@@ -147,4 +148,62 @@ class EventStream(ABC):
         Earlier events are not repeated. `receive` holds up all other
         subscribers while it runs, so it must return soon, and it must handle
         its own errors instead of raising.
+        """
+
+
+class Side(Enum):
+    """Whether an order buys or sells."""
+
+    BUY = "buy"
+    SELL = "sell"
+
+
+@dataclass(frozen=True)
+class OrderRequest:
+    """What the execution engine asks an adapter to trade. It never changes.
+
+    What becomes of the order is not kept here. Only events tell it.
+    """
+
+    id: str
+    """The project's own id for the order, never used for another. Every result names it."""
+
+    symbol: str
+    """What to trade, by the same canonical name as in events."""
+
+    side: Side
+
+    quantity: Decimal
+    """How much to trade. The caller must make it positive and finite."""
+
+    limit_price: Decimal | None = None
+    """The worst price allowed, or `None` when any price is."""
+
+
+class OrderSink(ABC):
+    """Where the execution engine hands over orders. An adapter that can trade offers it.
+
+    The adapter publishes it as `orders` in its `Context`, and the execution
+    engine reads it by the adapter's name when it sends an order. A `KeyError`
+    from that read means that the order was not handed over.
+    """
+
+    @abstractmethod
+    def send(self, order: OrderRequest) -> None:
+        """Hand `order` over, to be placed with the provider.
+
+        The implementer must report every acceptance, fill and rejection by
+        submitting an event to the `EventSink`, and in no other way. Each
+        event names the order's id. A fill also has its own fill id, which
+        stays the same when the fill is reported again, so that a repeat can
+        be recognised. It carries all that computing a position needs.
+
+        Returning does not mean that the order was accepted. A result can
+        arrive before this returns, because events are delivered
+        synchronously, so the caller must be ready for results before it calls.
+
+        An exception means that the outcome is unknown: the order may have
+        been placed. The caller must keep it open, still take results for it,
+        and never send it again automatically. An implementer that knows the
+        order was not placed must report a rejection instead of raising.
         """

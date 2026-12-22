@@ -16,10 +16,44 @@ and numbers them, and delivers each `Event` to all subscribers in one order
 modules read them, so it must start before them. A module that must not miss
 an event must subscribe before the adapters start.
 
-This package holds only interfaces and the `Event` they pass on, and names no
-provider.
+Orders go straight to an adapter, and results return only as events. An
+adapter that can trade publishes an `OrderSink` as `orders` in its `Context`.
+The execution engine reads it by the adapter's name when it sends an order,
+not when it starts, because the adapters start later. The adapter submits every
+acceptance, fill and rejection to the `EventSink`, so they are numbered,
+recorded and replayed like all other events. A result can arrive before the
+hand-over returns. When the hand-over raises, the outcome is unknown: the order
+stays open and is never sent again automatically, so nothing is ordered twice
+by accident.
+
+This package holds only interfaces and the immutable values they pass on, and
+names no provider.
 """
 
-from core.contract import Adapter, Context, Event, EventSink, EventStream, Kind, Module, Plugin
+from core.contract import (
+    Adapter,
+    Context,
+    Event,
+    EventSink,
+    EventStream,
+    Kind,
+    Module,
+    OrderRequest,
+    OrderSink,
+    Plugin,
+    Side,
+)
 
-__all__ = ["Adapter", "Context", "Event", "EventSink", "EventStream", "Kind", "Module", "Plugin"]
+__all__ = [
+    "Adapter",
+    "Context",
+    "Event",
+    "EventSink",
+    "EventStream",
+    "Kind",
+    "Module",
+    "OrderRequest",
+    "OrderSink",
+    "Plugin",
+    "Side",
+]

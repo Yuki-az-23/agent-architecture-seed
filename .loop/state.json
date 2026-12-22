@@ -1,5 +1,5 @@
 {
-  "spent_usd": 8.9364,
+  "spent_usd": 9.5515,
   "tasks": [
     {
       "id": "M1",
@@ -325,7 +325,7 @@
         "`test/test_core.py` shows that an incomplete implementation can't be instantiated and that an order can't be changed.",
         "The existing `Module`, `Adapter`, `Event`, `EventSink` and `EventStream` signatures are unchanged, and `python3 -m agent_loop check` passes."
       ],
-      "status": "blocked",
+      "status": "done",
       "owner": "core-architect",
       "kind": "architecture",
       "needs": [],
@@ -333,8 +333,8 @@
       "error": "",
       "advice": [],
       "papers": [],
-      "decision": "",
-      "summary": "",
+      "decision": "A) The adapter offers a send function, found by the adapter's name. Everything that happens to an order (accepted, filled, rejected) comes back only as a recorded event, possibly before sending finishes. An error while sending means that the outcome is unknown: the order stays open and is never sent again automatically, so nothing is ordered twice by accident.",
+      "summary": "The core contract now defines how an order reaches an adapter: the adapter publishes an `OrderSink` as `orders`, and the execution engine reads it by adapter name and sends an immutable `OrderRequest`. Acceptances, fills and rejections return only as events through `EventSink`, possibly before the hand-over returns. An exception from the hand-over means the outcome is unknown, so the order stays open and is never sent again automatically.",
       "why": "architecture",
       "question": "How should orders reach an adapter, and what if sending raises an error?\n\nA) The adapter offers a send function, found by its name. Acceptances, fills and rejections return only as recorded events, possibly before sending finishes. An error means \"outcome unknown\": don't assume failure or blindly resend.\nFor: safe after timeouts. Against: orders can stay unresolved.\n\nB) Same, but an error guarantees no order was placed.\nFor: simpler retries. Against: adapters can't promise this after a lost reply.\n\nC) Sending returns the result directly.\nFor: simple to call. Against: a second, unrecorded result path, breaking rebuilding from events.\n\nI'd take A. No research found that settles this.\nWhat was found:\n- arXiv:2609.29095 Where Does Exactly-Once Live? Model, Harness, and Tool-Contract Effects on Duplicate Side Effects in LLM Agents: says nothing direct about it\n- arXiv:2611.06924 Replay Is a Family of Assertions: Fork-Safety in Event-Sourced Agent Runtimes: says nothing direct about it\n- The validator's view: Neither abstract tests handing orders to a named adapter through a published interface with results returning only as events: the first measures duplicate writes by LLM agents and only by inference bears on what an exception means or on carrying an own order id, and the second analyses replay and fork safety in agent runtimes, so a person should decide.\n"
     },

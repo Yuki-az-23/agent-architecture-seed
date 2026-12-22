@@ -3,9 +3,22 @@ import sys
 import unittest
 from dataclasses import FrozenInstanceError, fields
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
-from core import Adapter, Context, Event, EventSink, EventStream, Kind, Module, Plugin
+from core import (
+    Adapter,
+    Context,
+    Event,
+    EventSink,
+    EventStream,
+    Kind,
+    Module,
+    OrderRequest,
+    OrderSink,
+    Plugin,
+    Side,
+)
 
 CORE = Path(__file__).resolve().parents[1] / "core"
 
@@ -20,7 +33,13 @@ CONTEXT_METHODS = {
 }
 SINK_METHODS = {"submit": lambda self, type, source, time, data: None}
 STREAM_METHODS = {"subscribe": lambda self, receive: None}
-INTERFACES = [(Context, CONTEXT_METHODS), (EventSink, SINK_METHODS), (EventStream, STREAM_METHODS)]
+ORDER_METHODS = {"send": lambda self, order: None}
+INTERFACES = [
+    (Context, CONTEXT_METHODS),
+    (EventSink, SINK_METHODS),
+    (EventStream, STREAM_METHODS),
+    (OrderSink, ORDER_METHODS),
+]
 
 
 def example_event(data):
@@ -71,6 +90,18 @@ class CoreContractTests(unittest.TestCase):
         self.assertEqual(event, same)
         self.assertEqual(hash(event), hash(same))
         self.assertNotEqual(event, example_event({"value": 2}))
+
+    def test_an_order_cannot_be_changed(self):
+        order = OrderRequest("order-1", "ABC", Side.BUY, Decimal("2"), Decimal("10.5"))
+        for field in fields(OrderRequest):
+            with self.subTest(field=field.name):
+                with self.assertRaises(FrozenInstanceError):
+                    setattr(order, field.name, None)
+                with self.assertRaises(FrozenInstanceError):
+                    delattr(order, field.name)
+
+    def test_the_limit_price_is_optional(self):
+        self.assertIsNone(OrderRequest("order-1", "ABC", Side.SELL, Decimal("2")).limit_price)
 
     def test_only_adapters_and_plugins_can_be_registered(self):
         self.assertEqual([kind.name for kind in Kind], ["ADAPTER", "PLUGIN"])
