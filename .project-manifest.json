@@ -17,6 +17,7 @@
     "kernel",
     "registry",
     "data",
+    "adapters",
     "docs"
   ],
   "milestones": [

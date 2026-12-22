@@ -68,4 +68,4 @@ Any other step raises `LifecycleError` with the current state and the refused st
 
 ## Milestone M1 summary
 
-M1 delivers the runtime shell: the module contract in `core/`, the registry for adapters and plugins in `registry/`, and the kernel in `kernel/`. A module can be registered, found by kind and name, started and stopped, and can share state with other modules. The tests are `test/test_core.py`, `test/test_registry.py` and `test/test_kernel.py`. There are no real adapters or plugins yet; the example modules live in the tests.
+M1 delivers the runtime shell: the module contract in `core/`, the registry for adapters and plugins in `registry/`, and the kernel in `kernel/`. A module can be registered, found by kind and name, started and stopped, and can share state with other modules. The tests are `test/test_core.py`, `test/test_registry.py` and `test/test_kernel.py`. M1 added no adapters or plugins. M2 added an example adapter for an invented provider in `adapters/` (see [data-engine.md](data-engine.md)). There are no adapters for real providers and no plugins yet.

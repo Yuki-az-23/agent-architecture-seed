@@ -1,0 +1,109 @@
+# Data engine
+
+The data engine in `data/` turns what adapters submit into events, and delivers them to all subscribers in one order. It can record them and replay the recording.
+
+## Contract
+
+The interfaces live in `core/`:
+
+- An `Event` is something that happened, in canonical form. It can't be changed.
+- An `EventSink` is where adapters submit: `submit(type, source, time, data)`.
+- An `EventStream` is where modules subscribe: `subscribe(receive)`.
+
+`DataEngine` implements `EventSink` and `EventStream`. It is a module named `data`, and in `start` it publishes itself as `sink` and as `stream`. Adapters and subscribers reach it through `Context` and need no import from `data/`.
+
+## Event schema
+
+Every event has these attributes:
+
+| Attribute | Meaning |
+| --- | --- |
+| `type` | Which canonical event it is. It decides the fields in `data`. |
+| `source` | The name of the module that submitted it, a non-empty `str`. |
+| `time` | When it happened according to the provider, a `datetime` with a time zone. It need not increase. |
+| `sequence` | Its place in the one order. The engine sets it: the first is 1, and each is one more than the one before. |
+| `data` | The canonical fields, read-only. |
+
+`data.SCHEMAS`, declared in `data/schema.py`, lists the types:
+
+| Type | Fields in `data` |
+| --- | --- |
+| `trade` | `symbol` (`str`), `price`, `quantity` (`Decimal`) |
+| `quote` | `symbol` (`str`), `bid_price`, `bid_quantity`, `ask_price`, `ask_quantity` (`Decimal`) |
+
+All fields of a type are required, no others are allowed, each must have exactly the listed type, and a `Decimal` must be finite. The time zone of `time` is kept as its fixed UTC offset.
+
+## From adapter to subscriber
+
+1. An adapter receives raw data in its provider's format.
+2. It translates the data into canonical names, units and types, and calls `submit` with its own name as `source`.
+3. The engine checks the fields, gives the event the next sequence number, and records it if it has a recording.
+4. It calls each subscriber with the event, in the order they subscribed.
+
+Delivery is synchronous, one event at a time, in sequence order. Each event reaches every subscriber before the next one is delivered, and `submit` returns after that. An event submitted by a subscriber is checked, numbered and recorded at once, but delivered after the current one, so that call returns earlier. Another thread that calls `submit` waits until the delivery in progress ends.
+
+A subscriber receives only events whose delivery begins after it subscribed. It holds up the others while it runs, so it must return soon.
+
+`adapters/` holds one example, `ExampleAdapter`, the module `example`. Its provider is invented and sends trades only. It takes the raw messages from an iterable given to its constructor, so it needs no network. `adapters/example.py` describes their format.
+
+## Order of modules
+
+The kernel starts modules in the order they are added (see [kernel.md](kernel.md)). Add them in this order:
+
+1. The data engine, because the others read `sink` and `stream` from it when they start.
+2. The subscribers.
+3. The adapters. One that submits from `start` would otherwise be missed by the subscribers added after it.
+
+`ExampleAdapter` submits nothing in `start`. Call its `feed()` after `Kernel.start()` has returned, when every module has subscribed.
+
+```python
+import io
+
+from adapters import ExampleAdapter
+from core import Kind
+from data import DataEngine
+from kernel import Kernel
+from registry import Registry
+
+messages = []  # the provider's raw messages
+registry = Registry()
+registry.register(Kind.ADAPTER, "example", lambda: ExampleAdapter(messages))
+
+record = io.StringIO()
+adapter = registry.create(Kind.ADAPTER, "example")
+kernel = Kernel(registry)
+kernel.add(DataEngine(record))
+# add the subscribers here
+kernel.add(adapter)
+kernel.start()
+adapter.feed()
+kernel.stop()
+```
+
+The adapter is created with `Registry.create` and added with `add`, not `add_registered`, because the start-up code needs the object to call `feed()`.
+
+## Errors
+
+- A raw message that `ExampleAdapter` can't translate raises `AdapterError` from `feed()`. It names the adapter and the problem, and nothing is submitted for that message. Messages before it have been delivered. Calling `feed()` again goes on with the message after it.
+- `feed()` raises `RuntimeError` when the adapter is not started.
+- An unknown type or invalid fields make `submit` raise `SchemaError`, a `ValueError` with `event_type` and `field`. The event uses up no sequence number and reaches no subscriber.
+- When writing the recording fails, `submit` raises that error. The event is not delivered and its number stays unused.
+- A subscriber that raises an `Exception` is logged and stays subscribed. The event still reaches the others, and `submit` does not raise.
+
+## Recording and replay
+
+`DataEngine(record)` writes every accepted event to `record`, a text stream that the caller opens and closes. Each line is one JSON object with `sequence`, `type`, `source`, `time` and `data`, in sequence order. `Decimal` values are written as strings, so they stay exact.
+
+`replay(recording)` delivers the recorded events in the same way as the first time, with their recorded numbers and times, so subscribers receive equal events. To replay a whole recording:
+
+1. Create a new engine, because the recording must continue the engine's sequence.
+2. Start a kernel with the engine and the subscribers, without the adapters.
+3. Call `replay` on the engine.
+
+The recording already holds what subscribers submitted in the first run. During a replay their submissions are checked and then dropped, so a subscriber can't add new events to it.
+
+A damaged line or a gap in the sequence raises `RecordingError`, with the line number in `line`. The events on earlier lines have been delivered by then. Open a recording file with `errors="replace"`, so that undecodable bytes are reported by line too. `replay` raises `RuntimeError` when called during a delivery or another replay.
+
+## Milestone M2 summary
+
+M2 delivers the data engine: the event interfaces in `core/`; the schema, ordered delivery, recording and replay in `data/`; and an example adapter in `adapters/` that exercises the whole path. The tests are `test/test_core.py`, `test/test_data.py` and `test/test_adapters.py`. There are no adapters for real providers yet.

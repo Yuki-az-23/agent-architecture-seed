@@ -1,5 +1,5 @@
 {
-  "spent_usd": 6.1098,
+  "spent_usd": 6.8232,
   "tasks": [
     {
       "id": "M1",
@@ -298,7 +298,7 @@
         "`docs/data-engine.md` describes the schema, delivery order, errors, recording and replay as the code has them, and summarizes M2.",
         "`.project-manifest.json` lists `adapters`, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "adapter-specialist",
       "kind": "change",
       "needs": [
@@ -310,7 +310,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "M2.3 (adapters): `adapters/` now has `ExampleAdapter`, which translates an invented provider's raw trades into canonical events, submits them on `feed()` and refuses malformed messages with `AdapterError`. Tests cover the path from adapter to subscriber and its replay without the adapter; `docs/data-engine.md` documents it, `docs/kernel.md` and the manifest are updated, and `python3 -m agent_loop check` passes (the code example in the new doc was not run).",
       "why": "",
       "question": ""
     }
