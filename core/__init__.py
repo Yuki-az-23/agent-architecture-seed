@@ -16,15 +16,43 @@ and numbers them, and delivers each `Event` to all subscribers in one order
 modules read them, so it must start before them. A module that must not miss
 an event must subscribe before the adapters start.
 
-Orders go straight to an adapter, and results return only as events. An
-adapter that can trade publishes an `OrderSink` as `orders` in its `Context`.
-The execution engine reads it by the adapter's name when it sends an order,
-not when it starts, because the adapters start later. The adapter submits every
-acceptance, fill, rejection and fee to the `EventSink`, so they are numbered,
-recorded and replayed like all other events. A result can arrive before the
-hand-over returns. When the hand-over raises, the outcome is unknown: the order
-stays open and is never sent again automatically, so nothing is ordered twice
-by accident.
+A request to place an order is itself an event, whether a person or a plugin
+makes it. A module submits it to the `EventSink`, with the name of the adapter
+and every field of the `OrderRequest`, so it is numbered and recorded like all
+other events. There is no other path to an adapter. The execution engine handles
+the request at the moment its event is delivered: it runs the risk checks and,
+when they approve, hands the order to the adapter before the next event is
+delivered. A request with an order id that was used before changes nothing. No
+request may be submitted before every module has started, because its adapter
+could still be missing.
+
+An adapter that can trade publishes an `OrderSink` as `orders` in its `Context`
+when it starts. The execution engine reads it by the adapter's name when it
+sends an order, not when it starts, because the adapters start later. Results
+return only as events: the adapter submits every acceptance, fill, rejection and
+fee to the `EventSink`. When the hand-over raises, the outcome is unknown: the
+order stays open and is never sent again automatically, so nothing is ordered
+twice by accident.
+
+The program runs live or replays a recording. In a replay the orders and their
+results come from the recording alone, each at its old place among the events.
+The execution engine handles a recorded request as it did live, risk checks
+included, so a check may depend only on the request, on fixed settings and on
+state built from events. What a module submits during a replay is dropped,
+because the recording already holds it. So a plugin that requests an order again
+does not place it twice, and one that now decides differently changes nothing.
+
+No real adapter runs in a replay. A stand-in under the same name replaces each
+one and never contacts a provider. It publishes an `OrderSink` exactly when the
+real one did, so the same requests find an adapter. It takes each order without
+raising, sends nothing and submits nothing, because the results come from the
+recording. An order whose hand-over raised live stays open in the replay too,
+until a recorded result says otherwise.
+
+The mode, live or replay, is chosen once, by the start-up part in `kernel/`. It
+picks the real adapters or their stand-ins, and whether events come from the
+adapters or from a recording. It receives the parts as factories, so it imports
+no subsystem. No other module may ask which mode is running or depend on it.
 
 Positions and balances come from the recorded fills and fees alone. A fill
 carries the currency of its price, and a symbol at one provider always settles

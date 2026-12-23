@@ -96,7 +96,10 @@ class Event:
     """The name of the module that submitted it."""
 
     time: datetime
-    """When it happened according to the provider, with a time zone. It need not increase."""
+    """When it happened, with a time zone. It need not increase.
+
+    The provider tells it, or for a request to place an order its submitter.
+    """
 
     sequence: int
     """Its place in the one order of all events: one more than the event before it."""
@@ -109,7 +112,11 @@ class Event:
 
 
 class EventSink(ABC):
-    """Where adapters submit canonical fields. The data engine implements it.
+    """Where modules submit canonical fields. The data engine implements it.
+
+    Adapters submit what a provider tells them. Any module may submit a request
+    to place an order, which is the only way to place one. Modules other than
+    adapters submit nothing else.
 
     Raw provider data ends before this interface: a caller must already have
     translated the provider's names, units and formats into canonical ones.
@@ -129,6 +136,10 @@ class EventSink(ABC):
         this returns. The exception is a call made by a subscriber while it
         receives an event: the new event is delivered after the current one
         has reached every subscriber, so this may return earlier.
+
+        During a replay the implementer must check the fields as always and
+        then drop them, because the recording already holds the event. It
+        does not tell the caller, which must not depend on the mode.
         """
 
 
@@ -185,7 +196,8 @@ class OrderSink(ABC):
 
     The adapter publishes it as `orders` in its `Context`, and the execution
     engine reads it by the adapter's name when it sends an order. A `KeyError`
-    from that read means that the order was not handed over.
+    from that read means that the order was not handed over. In a replay the
+    adapter's stand-in offers it (see the package docstring).
     """
 
     @abstractmethod
@@ -209,9 +221,12 @@ class OrderSink(ABC):
         not guess a fee it does not know: it reports the fee once the provider
         has told it.
 
-        Returning does not mean that the order was accepted. A result can
-        arrive before this returns, because events are delivered
-        synchronously, so the caller must be ready for results before it calls.
+        Returning does not mean that the order was accepted. The caller calls
+        this while the request's event is being delivered, so a result
+        submitted meanwhile is delivered after that event has reached every
+        subscriber. The implementer holds up all other subscribers, so it must
+        return soon. It must not wait here for another thread that submits an
+        event, because that thread waits for the delivery to end.
 
         An exception means that the outcome is unknown: the order may have
         been placed. The caller must keep it open, still take results for it,

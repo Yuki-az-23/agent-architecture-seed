@@ -1,5 +1,5 @@
 {
-  "spent_usd": 20.3884,
+  "spent_usd": 21.293,
   "tasks": [
     {
       "id": "M1",
@@ -561,7 +561,7 @@
         "The docstrings state that the mode is chosen in one place and that no other module may depend on it.",
         "`core/` still imports only the standard library and itself and names no provider, existing method signatures are unchanged, and `python3 -m agent_loop check` passes."
       ],
-      "status": "blocked",
+      "status": "done",
       "owner": "core-architect",
       "kind": "architecture",
       "needs": [],
@@ -569,8 +569,8 @@
       "error": "",
       "advice": [],
       "papers": [],
-      "decision": "",
-      "summary": "",
+      "decision": "A) A request to place an order is itself a recorded event, whether a person or a plugin makes it. A replay takes the orders from the recording, at their old place among the events, and sends nothing to a provider.",
+      "summary": "The core contract now says that a request to place an order is itself a recorded event, handled by the execution engine (risk checks included) when it is delivered. In a replay, orders and results come from the recording, submissions by modules are dropped, and a stand-in that never contacts a provider replaces each adapter. The start-up part in `kernel/` alone chooses the mode; the engines and docs do not follow this contract yet.",
       "why": "architecture",
       "question": "When replaying a past run, where should orders come from?\nA: Record each order request as an event. For: orders from people and plugins both come back, in order. Against: a slow provider connection delays everyone else.\nB: Let plugins decide again. For: tests changed logic. Against: people's orders are lost, and results may not match.\nC: Keep requests in a second file. For: events stay unchanged. Against: two files must stay in step.\nI would take A: it replays what actually happened. No research found compares these, so this is engineering judgment.\nWhat was found:\n- arXiv:2611.06924 Replay Is a Family of Assertions: Fork-Safety in Event-Sourced Agent Runtimes: says nothing direct about it\n- arXiv:2602.23193 ESAA: Event Sourcing for Autonomous Agents in LLM-Based Software Engineering: says nothing direct about it\n- arXiv:1805.06267 Efficient and Deterministic Record & Replay for Actor Languages: says nothing direct about it\n- arXiv:1503.03653 Adaptive Logging for Distributed In-memory Databases: says nothing direct about it\n- doi:10.1109/ICDE.2014.6816685 Rethinking main memory OLTP recovery: says nothing direct about it\n- The validator's view: No abstract compares recording order requests as events with deciding again or keeping a separate command file: the closest, arXiv:2611.06924, says committed results must be served from the record without re-execution, which fits the no-real-adapter rule but not the question of where orders come from, and the others are analogies from agent, actor and database systems, one of them without an abstract.\n"
     },
