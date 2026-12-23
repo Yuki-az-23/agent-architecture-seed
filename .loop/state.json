@@ -1,5 +1,5 @@
 {
-  "spent_usd": 21.9372,
+  "spent_usd": 23.5243,
   "tasks": [
     {
       "id": "M1",
@@ -638,18 +638,18 @@
         "A test finds no direct read of the system time in `core/`, `kernel/`, `registry/`, `execution/`, `portfolio/` and `adapters/`, and in `data/` only as the default live source.",
         "`docs/data-engine.md` describes the clock and the recorded line as the code has them, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "data-engineer",
       "kind": "change",
       "needs": [
         "M5.2"
       ],
-      "tries": 0,
+      "tries": 1,
       "error": "",
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The data engine is now the project's `Clock`: it records the arrival time of each accepted event, publishes `clock`, and a replay shows and re-records those times without reading live time. After an interrupted delivery, `now()` stays at the first waiting event's recorded time, so it does not go backwards.",
       "why": "",
       "question": ""
     },

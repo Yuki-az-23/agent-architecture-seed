@@ -9,8 +9,9 @@ The interfaces live in `core/`:
 - An `Event` is something that happened, in canonical form. It can't be changed.
 - An `EventSink` is where adapters submit: `submit(type, source, time, data)`.
 - An `EventStream` is where modules subscribe: `subscribe(receive)`.
+- A `Clock` is where modules read the present time: `now()`.
 
-`DataEngine` implements `EventSink` and `EventStream`. It is a module named `data`, and in `start` it publishes itself as `sink` and as `stream`. Adapters and subscribers reach it through `Context` and need no import from `data/`.
+`DataEngine` implements `EventSink`, `EventStream` and `Clock`. It is a module named `data`, and in `start` it publishes itself as `sink`, `stream` and `clock`. Adapters and subscribers reach it through `Context` and need no import from `data/`.
 
 ## Event schema
 
@@ -108,17 +109,34 @@ The adapter is created with `Registry.create` and added with `add`, not `add_reg
 
 ## Recording and replay
 
-`DataEngine(record)` writes every accepted event to `record`, a text stream that the caller opens and closes. Each line is one JSON object with `sequence`, `type`, `source`, `time` and `data`, in sequence order. `Decimal` values are written as strings, so they stay exact.
+`DataEngine(record)` writes every accepted event to `record`, a text stream that the caller opens and closes. Each line is one JSON object with `sequence`, `type`, `source`, `time`, `recorded` and `data`, in sequence order. `recorded` is the time in UTC at which the engine accepted the event; it is not part of the `Event`. `Decimal` values are written as strings, so they stay exact.
 
 `replay(recording)` delivers the recorded events in the same way as the first time, with their recorded numbers and times, so subscribers receive equal events. To replay a whole recording:
 
-1. Create a new engine, because the recording must continue the engine's sequence.
+1. Create a new engine with `DataEngine(replaying=True)`, because the recording must continue the engine's sequence.
 2. Start a kernel with the engine and the subscribers, without the adapters.
 3. Call `replay` on the engine.
 
-The recording already holds what subscribers submitted in the first run. During a replay their submissions are checked and then dropped, so a subscriber can't add new events to it.
+The recording already holds what subscribers submitted in the first run. During a replay their submissions are checked and then dropped, so a subscriber can't add new events to it. An engine made with `replaying=True` drops every submission, also before and after `replay`.
 
-A damaged line or a gap in the sequence raises `RecordingError`, with the line number in `line`. The events on earlier lines have been delivered by then. Open a recording file with `errors="replace"`, so that undecodable bytes are reported by line too. `replay` raises `RuntimeError` when called during a delivery or another replay.
+A replay that is itself recorded writes the same lines as the original recording.
+
+A damaged line, a `recorded` time that is missing, malformed or not in UTC (a zoneless one included), or a gap in the sequence raises `RecordingError`, with the line number in `line`. The events on earlier lines have been delivered by then. Open a recording file with `errors="replace"`, so that undecodable bytes are reported by line too. `replay` raises `RuntimeError` when called during a delivery or another replay.
+
+## Clock
+
+`now()` returns a time in UTC. Modules read it instead of the system time.
+
+| When | `now()` |
+| --- | --- |
+| During a delivery | The `recorded` time of the event being delivered, also when a subscriber submitted further events meanwhile. |
+| Between deliveries, live | The present time. |
+| Live, after an interrupted delivery (for example by a `KeyboardInterrupt`) left events waiting | The `recorded` time of the first waiting event, without reading `live_time`. The next submission delivers the waiting events first. |
+| Between deliveries, in a replay | The `recorded` time of the last event delivered; before the first one, the start of 1970. |
+
+The present time comes from `live_time`, the second argument of `DataEngine`. It defaults to the system time in UTC, which is read nowhere else, and tests pass their own. The engine reads it once for each accepted event, and also for each `now()` between live deliveries. When it goes backwards, the engine keeps giving and recording the latest time until it has passed it.
+
+An engine made with `replaying=True` is in a replay from the start and never reads `live_time`. An engine made without it counts as live until `replay` is called, so a module that reads `now()` before then gets the present time. Therefore always set `replaying=True` for a replay. Without it, the engine stays in replay after `replay` returns until it accepts a submitted event.
 
 ## Milestone M2 summary
 

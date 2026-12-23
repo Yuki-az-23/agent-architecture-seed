@@ -9,7 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from core import Plugin
+from core import Clock, Plugin
 from data import SCHEMAS, DataEngine, RecordingError, SchemaError
 from kernel import Kernel
 from registry import Registry
@@ -281,11 +281,225 @@ class ReplayTests(unittest.TestCase):
             "bad time": (json.dumps({**good, "time": "yesterday"}), "yesterday"),
             "unknown type": (json.dumps({**good, "type": "candle"}), "'candle'"),
             "bad price": (json.dumps({**good, "data": {**good["data"], "price": "x"}}), "'price'"),
+            "no recorded time": (json.dumps({k: v for k, v in good.items() if k != "recorded"}), "damaged"),
+            "number as recorded time": (json.dumps({**good, "recorded": 1}), "recorded"),
+            "bad recorded time": (json.dumps({**good, "recorded": "yesterday"}), "yesterday"),
+            "zoneless recorded time": (json.dumps({**good, "recorded": "2026-05-01T12:00:00"}), "not in UTC"),
             "number price": (json.dumps({**good, "data": {**good["data"], "price": 1.5}}), "'price'"),
         }
         for case, (line, problem) in damaged.items():
             with self.subTest(case):
                 self.assert_refused([first, line.rstrip("\n") + "\n", third], 2, problem)
+
+
+START = datetime(2026, 5, 1, 12, tzinfo=timezone.utc)
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+class Source:
+    """A source of live time that a test sets. It counts how often it is read."""
+
+    def __init__(self, time=START):
+        self.time, self.reads = time, 0
+
+    def __call__(self):
+        self.reads += 1
+        return self.time
+
+
+def ticking():
+    times = (START + timedelta(seconds=number) for number in range(100))
+    return lambda: next(times)
+
+
+class ClockTests(unittest.TestCase):
+    def run_noting(self, engine, feed):
+        """Note `now()` at the start and end of each delivery, and submit during the first."""
+        noted = []
+
+        def note(event):
+            before = engine.now()
+            if event.sequence == 1:
+                submit(engine, "quote", "derived", data=QUOTE)
+            noted.append((event.sequence, before, engine.now()))
+
+        engine.subscribe(note)
+        feed(engine)
+        return noted
+
+    def live_run(self):
+        def feed(engine):
+            submit(engine)
+            submit(engine)
+
+        record = io.StringIO()
+        noted = self.run_noting(DataEngine(record, ticking()), feed)
+        return noted, record.getvalue()
+
+    def test_now_is_the_same_live_and_in_a_replay_also_for_a_submission_during_a_delivery(self):
+        live, record = self.live_run()
+        times = [START + timedelta(seconds=number) for number in range(3)]
+        self.assertEqual(live, [(number, time, time) for number, time in enumerate(times, start=1)])
+        self.assertEqual([json.loads(line)["recorded"] for line in record.splitlines()], [t.isoformat() for t in times])
+        for replaying in (False, True):
+            with self.subTest(replaying=replaying):
+                engine = DataEngine(live_time=Source(EPOCH), replaying=replaying)
+                replayed = self.run_noting(engine, lambda engine: engine.replay(io.StringIO(record)))
+                self.assertEqual(replayed, live)
+                self.assertEqual(engine.now(), times[-1])
+
+    def test_a_replay_never_reads_the_source_of_live_time(self):
+        _, record = self.live_run()
+        source = Source()
+        engine = DataEngine(live_time=source, replaying=True)
+        received = subscribed(engine)
+        self.assertEqual(engine.now(), EPOCH)
+        submit(engine)  # as a module might from `start`
+        engine.subscribe(lambda event: (engine.now(), submit(engine)))
+        engine.replay(io.StringIO(record))
+        submit(engine)
+        engine.now()
+        self.assertEqual(source.reads, 0)
+        self.assertEqual([event.sequence for event in received], [1, 2, 3])
+
+    def test_a_default_engine_stays_in_the_replay_after_replay_returns(self):
+        _, record = self.live_run()
+        source = Source(START + timedelta(hours=1))
+        engine = DataEngine(live_time=source)
+        engine.replay(io.StringIO(record))
+        self.assertEqual(engine.now(), START + timedelta(seconds=2))
+        self.assertEqual(source.reads, 0)
+
+    def test_now_does_not_pass_an_event_left_waiting_by_an_interrupted_delivery(self):
+        source = Source()
+        engine = DataEngine(live_time=source)
+        noted = []
+
+        def interrupt(event):
+            noted.append(engine.now())
+            if event.sequence == 1:
+                source.time = START + timedelta(seconds=1)
+                submit(engine)
+                raise KeyboardInterrupt
+
+        engine.subscribe(interrupt)
+        with self.assertRaises(KeyboardInterrupt):
+            submit(engine)
+        source.time = later = START + timedelta(hours=1)
+        noted.append(engine.now())
+        submit(engine)
+        noted.append(engine.now())
+        waiting = START + timedelta(seconds=1)
+        self.assertEqual(noted, [START, waiting, waiting, later, later])
+
+    def test_recording_a_replay_gives_the_same_lines(self):
+        _, record = self.live_run()
+        again = io.StringIO()
+        DataEngine(again, replaying=True).replay(io.StringIO(record))
+        self.assertEqual(again.getvalue(), record)
+
+    def test_each_accepted_event_reads_the_source_once(self):
+        source = Source()
+        engine = DataEngine(live_time=source)
+        submit(engine)
+        with self.assertRaises(SchemaError):
+            submit(engine, "candle")
+        self.assertEqual(source.reads, 1)
+
+    def test_between_deliveries_now_is_the_live_time_in_utc_and_never_goes_backwards(self):
+        source = Source(START.astimezone(timezone(timedelta(hours=2))))
+        record = io.StringIO()
+        engine = DataEngine(record, source)
+        self.assertEqual((engine.now(), engine.now().tzinfo), (START, timezone.utc))
+        later = START + timedelta(hours=1)
+        source.time = later
+        self.assertEqual(engine.now(), later)
+        source.time = START
+        self.assertEqual(engine.now(), later)
+        submit(engine)
+        self.assertEqual(json.loads(record.getvalue())["recorded"], later.isoformat())
+        source.time = START + timedelta(hours=2)
+        self.assertEqual(engine.now(), START + timedelta(hours=2))
+
+    def test_live_after_a_replay_does_not_go_back_behind_the_recording(self):
+        _, record = self.live_run()
+        engine = DataEngine(live_time=Source(EPOCH))
+        engine.replay(io.StringIO(record))
+        submit(engine)
+        self.assertEqual(engine.now(), START + timedelta(seconds=2))
+
+    def test_the_default_source_is_the_present_time(self):
+        before = datetime.now(timezone.utc)
+        now = DataEngine().now()
+        self.assertTrue(before <= now <= datetime.now(timezone.utc))
+
+    def test_the_kernel_start_publishes_the_clock(self):
+        found = []
+
+        class Reader(Plugin):
+            name = "reader"
+
+            def start(self, context):
+                found.append(context.read("data", "clock"))
+
+            def stop(self):
+                pass
+
+        engine = DataEngine()
+        kernel = Kernel(Registry())
+        kernel.add(engine)
+        kernel.add(Reader())
+        kernel.start()
+        kernel.stop()
+        self.assertIsInstance(found[0], Clock)
+        self.assertIs(found[0], engine)
+
+
+def system_time_reads(source):
+    """The lines of `source` that import `time` or take `now`, `utcnow` or `today` from `datetime`."""
+    tree = ast.parse(source)
+    names, found = set(), []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found += [node.lineno for alias in node.names if alias.name == "time"]
+            names.update(alias.asname or alias.name for alias in node.names if alias.name == "datetime")
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == "time":
+                found.append(node.lineno)
+            elif node.module == "datetime":
+                names.update(a.asname or a.name for a in node.names if a.name in ("datetime", "date"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr in ("now", "utcnow", "today"):
+            owner = node.value
+            while isinstance(owner, ast.Attribute):
+                owner = owner.value
+            if isinstance(owner, ast.Name) and owner.id in names:
+                found.append(node.lineno)
+    return found
+
+
+class SystemTimeTests(unittest.TestCase):
+    def test_the_search_finds_a_direct_read(self):
+        for source in (
+            "import time",
+            "from time import monotonic",
+            "import datetime\ndatetime.datetime.now()",
+            "from datetime import date as d\nd.today()",
+            "from datetime import datetime\nnow = datetime.utcnow",
+        ):
+            with self.subTest(source):
+                self.assertEqual(len(system_time_reads(source)), 1)
+        self.assertEqual(system_time_reads("clock.now()"), [])
+
+    def test_only_the_default_live_source_reads_the_system_time(self):
+        found = []
+        for folder in ("core", "kernel", "registry", "execution", "portfolio", "adapters", "data"):
+            for path in (DATA.parent / folder).rglob("*.py"):
+                source = path.read_text(encoding="utf-8")
+                for number in system_time_reads(source):
+                    line = source.split("\n")[number - 1].strip()
+                    found.append((path.relative_to(DATA.parent).as_posix(), line))
+        self.assertEqual(found, [("data/engine.py", "return datetime.now(timezone.utc)")])
 
 
 class ImportTests(unittest.TestCase):

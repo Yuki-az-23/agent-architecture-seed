@@ -1,5 +1,8 @@
 """The data engine: checks, numbers, records, delivers and replays events.
 
+It is also the `Clock`. Each recorded line holds, as `recorded`, the time at
+which the engine accepted the event, and the clock shows it during the delivery.
+
 Delivery, in addition to what `core.EventStream` promises:
 
 - A subscriber that raises an `Exception` is logged and stays subscribed. The
@@ -12,7 +15,9 @@ A recording has one JSON object per line, in sequence order. `replay` delivers
 it with the recorded numbers and times. The recording already holds what
 subscribers submitted in the first run, so during a replay their submissions
 are checked and then dropped. A subscriber therefore can't add new events to a
-replay.
+replay. An engine made with `replaying=True` is in a replay from the start, also
+before `replay` is called: it drops every submission and never reads the source
+of live time.
 """
 
 from __future__ import annotations
@@ -22,14 +27,19 @@ import logging
 import threading
 from collections import deque
 from collections.abc import Callable, Mapping
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import TextIO
 
-from core import Context, Event, EventSink, EventStream, Module
+from core import Clock, Context, Event, EventSink, EventStream, Module
 from data.schema import SCHEMAS, validate
 
-_KEYS = {"sequence", "type", "source", "time", "data"}
+_KEYS = {"sequence", "type", "source", "time", "recorded", "data"}
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _system_time() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 class RecordingError(ValueError):
@@ -40,16 +50,31 @@ class RecordingError(ValueError):
         self.line = line
 
 
-class DataEngine(Module, EventSink, EventStream):
-    """The module `data`. It publishes itself as `sink` and as `stream`."""
+class DataEngine(Module, EventSink, EventStream, Clock):
+    """The module `data`. It publishes itself as `sink`, `stream` and `clock`."""
 
     name = "data"
 
-    def __init__(self, record: TextIO | None = None) -> None:
-        """Write each accepted event to `record`, which the caller opens and closes."""
+    def __init__(
+        self,
+        record: TextIO | None = None,
+        live_time: Callable[[], datetime] = _system_time,
+        replaying: bool = False,
+    ) -> None:
+        """Write each accepted event to `record`, which the caller opens and closes.
+
+        `live_time` returns the present time, with a time zone. Set `replaying`
+        when the events will come from `replay`.
+        """
         self._record = record
+        self._live_time = live_time
+        self._replay_only = replaying
+        self._latest = _EPOCH  # the latest time given or recorded
+        self._current: datetime | None = None  # of the event being delivered
+        self._replayed = _EPOCH  # of the last event delivered from a recording
+        self._from_recording = replaying
         self._subscribers: list[Callable[[Event], None]] = []
-        self._pending: deque[Event] = deque()
+        self._pending: deque[tuple[Event, datetime]] = deque()
         self._next = 1
         self._delivering = False
         self._replaying = False
@@ -58,9 +83,22 @@ class DataEngine(Module, EventSink, EventStream):
     def start(self, context: Context) -> None:
         context.publish("sink", self)
         context.publish("stream", self)
+        context.publish("clock", self)
 
     def stop(self) -> None:
         pass
+
+    def now(self) -> datetime:
+        # No lock for these two: another thread must not wait for a delivery or a replay.
+        current = self._current
+        if current is not None:
+            return current
+        if self._from_recording:
+            return self._replayed
+        with self._lock:
+            if self._pending:  # left by an interrupted delivery
+                return self._pending[0][1]
+            return self._read_live_time()
 
     def subscribe(self, receive: Callable[[Event], None]) -> None:
         self._subscribers.append(receive)
@@ -68,8 +106,11 @@ class DataEngine(Module, EventSink, EventStream):
     def submit(self, type: str, source: str, time: datetime, data: Mapping[str, object]) -> None:
         time, data = validate(type, source, time, data)
         with self._lock:
-            if not self._replaying:
-                self._accept(Event(type, source, time, self._next, data))
+            if not (self._replaying or self._replay_only):
+                event = Event(type, source, time, self._next, data)
+                recorded = self._read_live_time()
+                self._from_recording = False
+                self._accept(event, recorded)
 
     def replay(self, recording: TextIO) -> None:
         """Deliver the events of `recording`, one line at a time.
@@ -82,31 +123,38 @@ class DataEngine(Module, EventSink, EventStream):
         with self._lock:
             if self._delivering or self._replaying:
                 raise RuntimeError("can't replay during a delivery or another replay")
-            self._replaying = True
+            self._replaying = self._from_recording = True
             try:
                 for number, line in enumerate(recording, start=1):
                     try:
-                        event = _decode(line)
+                        event, recorded = _decode(line)
                         if event.sequence != self._next:
                             raise ValueError(f"sequence gap: expected {self._next}, found {event.sequence}")
                     except ValueError as error:
                         raise RecordingError(number, str(error)) from error
-                    self._accept(event)
+                    self._latest = max(self._latest, recorded)
+                    self._accept(event, recorded)
             finally:
                 self._replaying = False
 
-    def _accept(self, event: Event) -> None:
+    def _read_live_time(self) -> datetime:
+        self._latest = max(self._latest, self._live_time().astimezone(timezone.utc))
+        return self._latest
+
+    def _accept(self, event: Event, recorded: datetime) -> None:
         # Record first: when writing fails, the number stays unused.
         if self._record is not None:
-            self._record.write(_encode(event))
+            self._record.write(_encode(event, recorded))
         self._next += 1
-        self._pending.append(event)
+        self._pending.append((event, recorded))
         if self._delivering:
             return
         self._delivering = True
         try:
             while self._pending:
-                current = self._pending.popleft()
+                current, self._current = self._pending.popleft()
+                if self._replaying:
+                    self._replayed = self._current
                 for receive in tuple(self._subscribers):
                     try:
                         receive(current)
@@ -116,20 +164,22 @@ class DataEngine(Module, EventSink, EventStream):
                         )
         finally:
             self._delivering = False
+            self._current = None
 
 
-def _encode(event: Event) -> str:
+def _encode(event: Event, recorded: datetime) -> str:
     return json.dumps({
         "sequence": event.sequence,
         "type": event.type,
         "source": event.source,
         "time": event.time.isoformat(),
+        "recorded": recorded.isoformat(),
         "data": {name: str(value) for name, value in event.data.items()},
     }) + "\n"
 
 
-def _decode(line: str) -> Event:
-    """Turn a recorded line back into a checked event, or raise `ValueError`."""
+def _decode(line: str) -> tuple[Event, datetime]:
+    """Turn a line back into a checked event and its recorded time, or raise `ValueError`."""
     if not line.isascii():  # `_encode` writes ASCII only
         raise ValueError("damaged: not ASCII")
     record = json.loads(line)
@@ -137,6 +187,11 @@ def _decode(line: str) -> Event:
         raise ValueError(f"damaged: expected an object with the keys {sorted(_KEYS)}")
     if type(record["sequence"]) is not int or not isinstance(record["time"], str):
         raise ValueError("damaged: wrong type of sequence or time")
+    if not isinstance(record["recorded"], str):
+        raise ValueError("damaged: wrong type of recorded time")
+    recorded = datetime.fromisoformat(record["recorded"])
+    if recorded.utcoffset() != timedelta(0):
+        raise ValueError(f"damaged: recorded time {record['recorded']!r} is not in UTC")
     kind, data = record["type"], record["data"]
     if isinstance(kind, str) and kind in SCHEMAS and isinstance(data, dict):
         for name, value in data.items():
@@ -146,4 +201,4 @@ def _decode(line: str) -> Event:
                 except InvalidOperation:
                     pass  # left as str, which `validate` refuses by name
     time, data = validate(kind, record["source"], datetime.fromisoformat(record["time"]), data)
-    return Event(kind, record["source"], time, record["sequence"], data)
+    return Event(kind, record["source"], time, record["sequence"], data), recorded
