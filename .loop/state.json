@@ -1,5 +1,5 @@
 {
-  "spent_usd": 14.2686,
+  "spent_usd": 14.7876,
   "tasks": [
     {
       "id": "M1",
@@ -453,7 +453,7 @@
         "Any type or interface added is exported from `core/__init__.py`, and `test/test_core.py` shows it is immutable or can't be instantiated incomplete.",
         "Existing signatures in `core/` are unchanged, it names no provider, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "core-architect",
       "kind": "architecture",
       "needs": [],
@@ -462,7 +462,7 @@
       "advice": [],
       "papers": [],
       "decision": "A) The adapter submits each of the provider's figures as a recorded event of its own, and a closing event says how many there were. The portfolio collects the figures until the group is complete, so that every comparison can be replayed.",
-      "summary": "",
+      "summary": "The core contract now settles how a provider's account figures arrive: the adapter submits each figure as a recorded event through the `EventSink`, and a closing event with the number of figures completes the snapshot. It also says what absent figures mean, that contained fills and fees come before the closing event and newer ones after it, and when an adapter must give a snapshot up. Only the package docstring in `core/__init__.py` changed; the decision needs no new type or interface, so no test was added.",
       "why": "architecture",
       "question": "How should a provider's positions and balances reach the portfolio?\nA: as recorded events, closed by a figure count. Replayable, but the receiver must assemble them.\nB: the portfolio asks the adapter. Simple, but unrecorded, so replay can't reconcile.\nC: one nested event. Arrives whole, but schema and recording must change.\nI would take A. The evidence is only by analogy. Also note: requiring contained fills first doesn't cover a newer fill, missing from the figures, arriving before the snapshot closes. The contract should say how that is handled.\nWhat was found:\n- 2611.06924 Replay Is a Family of Assertions: Fork-Safety in Event-Sourced Agent Runtimes: could not be checked\n- export.arxiv.org did not answer: The read operation timed out. Once it answers again, use `retry`, and the search starts over.\n- arXiv:2010.12597 DBLog: A Watermark Based Change-Data-Capture Framework: says nothing direct about it\n- arXiv:2609.08160 Generalized DBLog: A Verified Contract for Interleaving Copied Rows with a Change Log: says nothing direct about it\n- doi:10.14778/3476311.3476389 Watermarks in stream processing systems: semantics and comparative analysis of Apache Flink and Google cloud dataflow: says nothing direct about it\n- arXiv:2104.01146 An Empirical Characterization of Event Sourced Systems and Their Schema Evolution -- Lessons from Industry: says nothing direct about it\n- The validator's view: None of the abstracts compares recorded snapshot events with a queried interface or a nested event for bringing external account figures into a system: the two DBLog papers cover database change capture, the watermark paper covers event-time completeness, and the event-sourcing study reports general challenges, so each needs an added step of analogy to reach this decision.\n"
     },

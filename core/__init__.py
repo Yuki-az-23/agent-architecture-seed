@@ -33,6 +33,32 @@ later than the fill (`OrderSink.send`). Until a fee arrives, cash and profit are
 without it, and an adapter must not guess a fee it does not know. Deposits,
 withdrawals, funding and currency conversion are not covered.
 
+A provider's own account figures only serve to check that state and never
+change it. They reach other modules by one path: the adapter submits them to
+the `EventSink`, so they are recorded and replayed like all other events, and
+every comparison can be repeated. The `source` of the events, which is the
+adapter's name, tells whose account it is. One snapshot of the account is a
+group of events: one for each figure, then a closing event with the number of
+figures. All carry the same snapshot id, which that source never uses again. A
+snapshot is complete when its closing event arrives and that many of its figures
+came before it. Otherwise it is incomplete, and a receiver must not compare it.
+
+A complete snapshot lists every position and balance that is not zero, so an
+absent one is zero, and a snapshot without figures is an empty account. Exposure
+and profit and loss are listed only when the provider reports them, so an absent
+one is unknown, not zero.
+
+A receiver compares a complete snapshot with the fills and fees that arrived
+before its closing event. So the adapter must submit every fill and fee that the
+figures contain before the closing event, and every one that is newer than the
+figures after it. It holds back a newer one that it learns of in between, even
+as the result of an order, and submits it as soon as the snapshot is closed or
+given up. The adapter must give a snapshot up, by never closing it, when it can't
+list all the figures, has already submitted a newer fill or fee, or can't tell
+whether the figures contain one. It can then start again with new figures and a
+new snapshot id. The one exception is a fee that the provider has charged but
+not yet told: the adapter does not guess it, and it shows as a difference.
+
 This package holds only interfaces and the immutable values they pass on, and
 names no provider.
 """
