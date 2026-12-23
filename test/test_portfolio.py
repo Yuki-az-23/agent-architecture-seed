@@ -117,6 +117,13 @@ class PortfolioTest(unittest.TestCase):
         self.stream.fill("9", "sell", "1", "100")
         self.check("0", "0", "996", "-4", "0")
 
+    def test_a_share_of_the_cost_is_rounded_far_below_a_cent(self):
+        self.stream.fill("1", "buy", "3", "100")
+        self.stream.fill("2", "buy", "4", "101")
+        self.stream.fill("3", "sell", "1", "100")
+        cost = self.portfolio.snapshot("a").positions["X"].cost
+        self.assertLess(abs(cost - D(704) * 6 / 7), D("1e-20"))
+
     def test_repeats_count_once(self):
         self.stream.fill("1", "buy", "1", "100")
         self.stream.fee("1", "1")

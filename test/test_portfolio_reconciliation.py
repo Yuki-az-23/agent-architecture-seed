@@ -97,6 +97,16 @@ class ReconciliationTest(unittest.TestCase):
         self.assertEqual(report.differences, ())
         self.assertEqual(report.not_compared, (("exposure", "X"), ("unrealized", "USD")))
 
+    def test_unrealized_profit_is_added_up_per_currency(self):
+        self.stream.fill("2", "buy", "1", "10", symbol="Y", currency="EUR")
+        self.stream.trade("17", symbol="Y")
+        count = self.figures(exposure=None)
+        self.stream.send("account_position", "a", snapshot_id="s", symbol="Y", quantity=D(1))
+        self.stream.send("account_balance", "a", snapshot_id="s", currency="EUR", amount=D(-10))
+        self.stream.send("account_pnl", "a", snapshot_id="s", currency="EUR", realized=D(0), unrealized=D(7))
+        self.close(count + 3)
+        self.assertEqual(self.portfolio.report("a").differences, ())
+
     def test_an_incomplete_snapshot_is_logged_and_not_compared(self):
         self.close(self.figures("good"), "good")
         good = self.portfolio.report("a")
