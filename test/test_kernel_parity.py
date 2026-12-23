@@ -138,11 +138,8 @@ def start_up(mode, world, record):
     )
 
 
-def run(mode, world, recording=None):
-    """Run the definition and return its modules by name and what it recorded."""
-    record = io.StringIO()
-    runtime = start_up(mode, world, record)
-    modules = runtime.modules
+def observe(modules):
+    """Make the observer keep the orders, snapshot and report after each event."""
     execution, portfolio, observer = modules["execution"], modules["portfolio"], modules["observer"]
 
     def look():
@@ -150,8 +147,15 @@ def run(mode, world, recording=None):
         return {id: execution.order(id) for id in ids}, portfolio.snapshot("example"), portfolio.report("example")
 
     observer.look = look
+
+
+def run(mode, world, recording=None):
+    """Run the definition and return its modules by name and what it recorded."""
+    record = io.StringIO()
+    runtime = start_up(mode, world, record)
+    observe(runtime.modules)
     runtime.run(recording)
-    return modules, record.getvalue()
+    return runtime.modules, record.getvalue()
 
 
 class ParityTest(unittest.TestCase):
@@ -232,7 +236,7 @@ class ParityTest(unittest.TestCase):
 class OnePlaceTest(unittest.TestCase):
     def test_only_the_start_up_file_refers_to_the_mode(self):
         found = set()
-        for folder in ("core", "registry", "data", "execution", "portfolio", "adapters", "kernel"):
+        for folder in ("core", "registry", "data", "execution", "portfolio", "journal", "adapters", "kernel"):
             files = list((ROOT / folder).rglob("*.py"))
             self.assertTrue(files, folder)
             # Without an import of the kernel, a module can't reach the mode under another name either.

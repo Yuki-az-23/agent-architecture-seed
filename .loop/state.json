@@ -1,5 +1,5 @@
 {
-  "spent_usd": 29.1347,
+  "spent_usd": 30.4718,
   "tasks": [
     {
       "id": "M1",
@@ -693,16 +693,16 @@
         "Tests crash a live run at several places, one of them in the middle of writing a record, and the replay gives the same orders, portfolio snapshot and reconciliation report as the live run had after the last complete record.",
         "`docs/journal.md` describes the format, the recovery and the limits, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "journal-auditor",
       "kind": "change",
       "needs": [],
-      "tries": 0,
+      "tries": 1,
       "error": "",
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "Add `journal/`, an append-only, SHA-256-chained record file whose writer fits as `DataEngine(record)` and whose checking reader fits as `Runtime.run(recording)`. It refuses changed records with their place (including a stored line that is no longer text), detects cut-off records against a kept head, and rebuilds state after a crash, as described in `docs/journal.md`; `python3 -m agent_loop check` passes with 239 tests.",
       "why": "",
       "question": ""
     },
@@ -718,7 +718,7 @@
         "The contract says what a replay shows for an order whose request was recorded and whose decision was not: the order was not sent.",
         "The decision is backed by a paper in `docs/research/` or by a person's answer, and `core/` still imports only the standard library and itself."
       ],
-      "status": "blocked",
+      "status": "ready",
       "owner": "core-architect",
       "kind": "architecture",
       "needs": [],
@@ -726,7 +726,7 @@
       "error": "",
       "advice": [],
       "papers": [],
-      "decision": "",
+      "decision": "A) Each decision is a recorded event of its own, written down before the order goes out. Every event also notes which event led to it. When a decision can't be written down, the order isn't sent.",
       "summary": "",
       "why": "architecture",
       "question": "How should the system record why an order was sent?\nA: As events in the existing stream, saved before the order goes out, each noting which event caused it. For: one ordered record. Against: the rule on who may submit events must change.\nB: In a separate journal. For: events stay unchanged. Against: two records to keep in order.\nC: Record nothing new and recalculate later. For: smallest change. Against: changed code or settings give wrong answers, and not every decision is recorded.\nI would take A, with decisions only explaining, never changing orders. Papers support recording before acting, but I found none comparing A with B directly.\nWhat was found:\n- arXiv:2609.38266 Janus: Evidence-Before-Effect Sagas and Offline-Verifiable Provenance for Agentic LLMs: says nothing direct about it\n- arXiv:2601.17744 Faramesh: A Protocol-Agnostic Execution Control Plane for Autonomous Agent Systems: says nothing direct about it\n- arXiv:2605.21997 The Log is the Agent: Event-Sourced Reactive Graphs for Auditable, Forkable Agentic Systems: says nothing direct about it\n- arXiv:2611.06924 Replay Is a Family of Assertions: Fork-Safety in Event-Sourced Agent Runtimes: says nothing direct about it\n- arXiv:1503.03653 Adaptive Logging for Distributed In-memory Databases: says nothing direct about it\n- The validator's view: Janus and Faramesh describe recording verdicts before an effect and ActiveGraph describes lineage from a single event log, but no abstract states a finding on whether decisions and causes belong in the event stream (A), in a separate journal (B) or should be re-derived by replay (C), so choosing A takes an added step and a person should decide.\n"
