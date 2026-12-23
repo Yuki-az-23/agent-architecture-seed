@@ -1,6 +1,7 @@
 """Runtime parity: one start-up definition runs live, and then in replay from the recording of that run."""
 
 import io
+import json
 import logging
 import re
 import unittest
@@ -189,6 +190,24 @@ class ParityTest(unittest.TestCase):
         self.assertEqual(len(live_fills), 3)
         self.assertEqual(replay_fills, live_fills)
         self.assertEqual(self.recorded_again, self.recording)
+
+    def test_the_equal_recordings_hold_the_decisions_and_causes(self):
+        lines = [json.loads(line) for line in self.recorded_again.splitlines()]
+        found = {}  # by order: what caused its request, and the decision that the request caused
+        for line in lines:
+            if line["type"] == "order_requested":
+                cause = line["cause"] and lines[line["cause"] - 1]["type"]
+                found[line["data"]["order_id"]] = cause, [
+                    other["type"] for other in lines
+                    if other["cause"] == line["sequence"] and other["source"] == "execution"
+                ]
+        self.assertEqual(found, {
+            "start-up": (None, ["order_approved"]),
+            "plugin-1": ("trade", ["order_approved"]),
+            "plugin-2": ("trade", ["order_approved"]),
+            "plugin-3": ("trade", ["order_refused"]),
+            "plugin-4": ("trade", ["order_approved"]),
+        })
 
     def test_both_modes_give_equal_times_orders_snapshots_and_reports_after_every_event(self):
         live, replay = self.live["observer"], self.replay["observer"]

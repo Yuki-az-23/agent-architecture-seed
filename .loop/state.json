@@ -1,5 +1,5 @@
 {
-  "spent_usd": 31.7327,
+  "spent_usd": 33.5626,
   "tasks": [
     {
       "id": "M1",
@@ -744,7 +744,7 @@
         "The parity tests pass, and a replay that is recorded writes the same lines as the live run, decisions and causes included.",
         "The documents of the data engine and the execution engine describe the new records."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "execution-engineer",
       "kind": "change",
       "needs": [
@@ -756,7 +756,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The execution engine now records its decision about every new order (order_approved, order_refused or order_not_sent) as an event of its own before the hand-over. An order whose decision can't be recorded is never sent and stays undecided. Every recorded line also holds the event that caused it, a replay takes the decisions and causes from the recording, and a cause that is not an earlier event is refused.",
       "why": "",
       "question": ""
     },

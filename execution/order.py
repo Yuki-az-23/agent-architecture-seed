@@ -15,7 +15,7 @@ from enum import Enum
 class OrderState(Enum):
     """Where an order is in its lifecycle. Filled and rejected are final."""
 
-    CREATED = "created"
+    CREATED = "created"  # no decision about it yet
     APPROVED = "approved"  # by the risk checks
     SENT = "sent"
     ACCEPTED = "accepted"  # by the provider

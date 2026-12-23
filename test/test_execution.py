@@ -1,5 +1,6 @@
 import ast
 import io
+import json
 import sys
 import unittest
 from datetime import datetime, timezone
@@ -247,8 +248,10 @@ class EngineTests(unittest.TestCase):
             self.data.submit("trade", "fake", TIME, TRADE)
         expected = []
         for id in "cab":
-            expected += [("send", id, S.SENT), ("order_requested", id, S.SENT)]
-        self.assertEqual(log, expected + [("order_accepted", id, S.ACCEPTED) for id in "cab"])
+            expected += [("send", id, S.CREATED), ("order_requested", id, S.CREATED)]
+        for id in "cab":  # only the delivered decision changes the order
+            expected += [("order_approved", id, S.SENT), ("order_accepted", id, S.ACCEPTED)]
+        self.assertEqual(log, expected)
 
     def test_place_submits_every_field_with_the_time_of_the_clock(self):
         engine, adapter = self.run_engine(data=DataEngine(live_time=lambda: TIME))
@@ -257,6 +260,7 @@ class EngineTests(unittest.TestCase):
         limited = OrderRequest("b", "XYZ", Side.SELL, Decimal("2"), Decimal("1.5"))
         engine.place("fake", request())
         engine.place("fake", limited)
+        events = [event for event in events if event.type != "order_approved"]
         self.assertEqual([(event.type, event.source, event.time) for event in events],
                          [("order_requested", "execution", TIME)] * 2)
         self.assertEqual([dict(event.data) for event in events], [REQUEST, {
@@ -311,6 +315,8 @@ class EngineTests(unittest.TestCase):
     def test_an_invalid_request_event_changes_nothing_and_does_not_stop_later_ones(self):
         engine, adapter = self.sent_order()
         before = engine.order("a")
+        events = []
+        self.data.subscribe(events.append)
         for change in (
             {"quantity": Decimal("5")},  # the id is used
             {"order_id": "b", "side": "hold"},
@@ -325,6 +331,7 @@ class EngineTests(unittest.TestCase):
                 self.assertEqual((engine.order("a"), adapter.sent), (before, [request()]))
                 with self.assertRaises(KeyError):
                     engine.order("b")
+        self.assertEqual({event.type for event in events}, {"order_requested"})  # no decision
         self.data.submit("order_requested", "plugin", TIME, {**REQUEST, "order_id": "b"})
         self.assertEqual(adapter.sent, [request(), request("b")])
         self.assert_order(engine, "b", S.SENT)
@@ -335,6 +342,57 @@ class EngineTests(unittest.TestCase):
             engine.place(name, request(id))
             self.assertIs(engine.order(id).state, S.REJECTED)
             self.assertIn(repr(name), engine.order(id).rejection_reason)
+
+    def test_the_approval_is_recorded_before_the_hand_over(self):
+        record, at_send = io.StringIO(), []
+        engine, adapter = self.run_engine(data=DataEngine(record))
+        adapter.during_send = lambda order: at_send.append(json.loads(record.getvalue().splitlines()[-1]))
+        engine.place("fake", request())
+        self.assertEqual([(line["type"], line["data"]) for line in at_send], [("order_approved", {"order_id": "a"})])
+
+    def test_an_order_whose_decision_can_not_be_recorded_is_never_sent_and_stays_undecided(self):
+        class Full(io.StringIO):
+            full = True
+
+            def write(self, text):
+                if self.full and "order_requested" not in text:
+                    raise OSError("disk full")
+                return super().write(text)
+
+        for quantity, decision in (("10", "order_approved"), ("11", "order_refused")):
+            with self.subTest(decision):
+                record = Full()
+                engine, adapter = self.run_engine(max_quantity(Decimal("10")), data=DataEngine(record))
+                with self.assertLogs(level="ERROR") as logs:
+                    engine.place("fake", request(quantity=quantity))
+                # The data engine would log a subscriber that raises.
+                self.assertEqual([log.name for log in logs.records], ["execution.engine"])
+                self.assertIn(decision, logs.output[0])
+                self.assert_order(engine, "a", S.CREATED)
+                record.full = False
+                engine.place("fake", request("b"))
+                with self.assertLogs("execution.engine", "WARNING"):  # a result for an order that was never sent
+                    adapter.reject("a")
+                self.assertEqual(adapter.sent, [request("b")])
+                self.assert_order(engine, "a", S.CREATED)
+
+    def test_only_the_first_decision_about_an_order_counts(self):
+        engine, _ = self.sent_order()
+        with self.assertLogs("execution.engine", "WARNING"):
+            self.data.submit("order_refused", "execution", TIME, {"order_id": "a", "reason": "late"})
+        self.assert_order(engine, "a", S.SENT)
+
+    def test_in_a_replay_the_recorded_decision_counts_when_a_check_now_answers_differently(self):
+        strict = max_quantity(Decimal("1"))
+        for live_checks, checks, state in (([], [strict], S.SENT), ([strict], [], S.REJECTED)):
+            with self.subTest(state=state):
+                record = io.StringIO()
+                live, _ = self.run_engine(*live_checks, data=DataEngine(record))
+                live.place("fake", request())
+                self.assertIs(live.order("a").state, state)
+                rebuilt, _ = self.run_engine(*checks, data=DataEngine(replaying=True))
+                self.data.replay(io.StringIO(record.getvalue()))
+                self.assertEqual(rebuilt.order("a"), live.order("a"))
 
     def test_an_engine_that_is_not_started_takes_no_orders(self):
         with self.assertRaisesRegex(RuntimeError, "not started"):

@@ -16,7 +16,7 @@ start_up(Mode.REPLAY).run(read("run-1.journal", expected=head))
 
 - `JournalWriter(path)` creates the file. A file that exists raises `FileExistsError` and stays unchanged.
 - `write(line)` appends one record, and returns after it is flushed and synced to disk. There is no method to change or remove a record.
-- After a failed write every further write raises `RuntimeError`, because the file may end in half a record. The data engine writes before it delivers, so an event that can't be written is not delivered, and an order request is then not sent.
+- After a failed write every further write raises `RuntimeError`, because the file may end in half a record. The data engine writes before it delivers, so an event that can't be written is not delivered, and an order whose request or approval can't be written is not sent.
 - `head` is `Head(count, hash)`: the number of records and the last hash.
 - One writer writes one file. It does not lock: the data engine already calls it from one thread at a time.
 
@@ -46,7 +46,7 @@ One record is one line of ASCII JSON, ended by a line feed, with the keys in thi
 2. Look at `journal.incomplete`. A value means that the last write was cut short.
 3. Replay with the settings of the live run: `start_up(Mode.REPLAY).run(journal)`.
 
-The replay rebuilds the state after the last complete record. An event is recorded before it is delivered, so this can include an event that the live run had not yet handled. An order whose request is recorded and whose results are not stays open and is not sent again (see the package docstring of `core/`). It may or may not have reached the provider, so check there.
+The replay rebuilds the state after the last complete record. An event is recorded before it is delivered, so this can include an event that the live run had not yet handled. An order whose request is recorded and whose decision is not was never sent, and stays created. One whose approval is recorded and whose results are not stays open and is not sent again (see the package docstring of `core/`). It may or may not have reached the provider, so check there.
 
 ## Limits
 

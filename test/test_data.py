@@ -52,6 +52,10 @@ def recorded(count=3):
     return record.getvalue().splitlines(keepends=True)
 
 
+def causes(record):
+    return [json.loads(line)["cause"] for line in record.getvalue().splitlines()]
+
+
 def exact(events):
     """What `==` overlooks: the offset of a time and the digits of a `Decimal`."""
     return [(event.time.isoformat(), {name: repr(value) for name, value in event.data.items()}) for event in events]
@@ -65,6 +69,9 @@ class SchemaTests(unittest.TestCase):
                 "trade": {name: type(value) for name, value in TRADE.items()},
                 "quote": {name: type(value) for name, value in QUOTE.items()},
                 "order_requested": {name: type(value) for name, value in REQUEST.items()},
+                "order_approved": {"order_id": str},
+                "order_refused": {"order_id": str, "reason": str},
+                "order_not_sent": {"order_id": str, "reason": str},
                 "order_accepted": {"order_id": str},
                 "order_filled": {
                     "order_id": str,
@@ -187,8 +194,25 @@ class DeliveryTests(unittest.TestCase):
         submit(engine)
         self.assertEqual([event.sequence for event in late], [2])
 
+    def test_the_cause_is_the_event_during_whose_delivery_another_was_submitted(self):
+        record = io.StringIO()
+        engine = DataEngine(record)
+
+        def derive(event):
+            if event.sequence == 1:
+                submit(engine)
+                submit(engine)
+            elif event.sequence == 3:
+                submit(engine)
+
+        engine.subscribe(derive)
+        submit(engine)
+        submit(engine)
+        self.assertEqual(causes(record), [None, 1, 1, 3, None])
+
     def test_another_thread_waits_for_the_delivery_in_progress(self):
-        engine = DataEngine()
+        record = io.StringIO()
+        engine = DataEngine(record)
         other = threading.Thread(target=submit, args=(engine,))
         waited = []
 
@@ -204,6 +228,7 @@ class DeliveryTests(unittest.TestCase):
         other.join()
         self.assertEqual(waited, [True])
         self.assertEqual([event.sequence for event in received], [1, 2])
+        self.assertEqual(causes(record), [None, None])
 
     def test_a_failed_write_uses_no_number(self):
         class Full(io.StringIO):
@@ -319,6 +344,9 @@ class ReplayTests(unittest.TestCase):
             "bad recorded time": (json.dumps({**good, "recorded": "yesterday"}), "yesterday"),
             "zoneless recorded time": (json.dumps({**good, "recorded": "2026-05-01T12:00:00"}), "not in UTC"),
             "earlier recorded time": (json.dumps({**good, "recorded": "1971-01-01T00:00:00+00:00"}), "earlier"),
+            "no cause": (json.dumps({k: v for k, v in good.items() if k != "cause"}), "damaged"),
+            **{f"cause {cause!r}": (json.dumps({**good, "cause": cause}), "not an earlier event")
+               for cause in (2, 3, 0, -1, True, 1.0, "1")},
             "number price": (json.dumps({**good, "data": {**good["data"], "price": 1.5}}), "'price'"),
         }
         for case, (line, problem) in damaged.items():

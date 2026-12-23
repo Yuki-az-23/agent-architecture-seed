@@ -61,9 +61,9 @@ class Run:
         return self.execution.order(order.id)
 
     def events(self):
-        """What the adapter submitted, so without the requests."""
+        """What the adapter submitted, so without the requests and decisions."""
         return [(event.type, event.source, event.time, dict(event.data))
-                for event in self.subscriber.received if event.type != "order_requested"]
+                for event in self.subscriber.received if event.source != "execution"]
 
 
 class OrderPathTests(unittest.TestCase):

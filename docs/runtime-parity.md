@@ -34,7 +34,7 @@ The modules start in this order: the data engine, the subscribers, the plugins, 
 
 The last three rows are the work of the data engine (see [data-engine.md](data-engine.md)).
 
-`StandIn(name, takes_orders)` in `adapters/` replaces a real adapter. It sends nothing and submits nothing. Set `takes_orders=True` exactly when the real adapter takes orders. Then an order finds an adapter, or is rejected as not sent, just as it was live.
+`StandIn(name, takes_orders)` in `adapters/` replaces a real adapter. It sends nothing and submits nothing. Set `takes_orders=True` exactly when the real adapter takes orders. Then the same orders find an adapter as live. What became of an order comes from the recorded decision and results.
 
 ## How to start each mode
 
@@ -105,8 +105,8 @@ assert snapshot == first.modules["portfolio"].snapshot("example")
 
 ## Limits
 
-- A replay repeats the live run only with the same settings, such as the risk checks and the opening balances. The recording does not hold them.
-- A stand-in with the wrong module name or the wrong `takes_orders` is not noticed. Orders can then end differently than live.
+- A replay repeats the live run only with the same settings, such as the opening balances. The recording does not hold them. Changed risk checks do not change the orders, because the recorded decisions count.
+- A stand-in with the wrong module name or the wrong `takes_orders` is not noticed. The orders still end as they did live, but the engine then hands over other orders than live.
 - A module that reads the system time, or decides by a `clock` time it read between deliveries, can differ (see the package docstring of `core/`).
 - A subscriber that decides differently in a replay places no other orders, because its submissions are dropped. So a replay can't try out a new strategy.
 - Log messages can differ. A hand-over that raised live is logged only there, while its order stays open in both modes.

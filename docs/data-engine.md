@@ -21,7 +21,7 @@ Every event has these attributes:
 | --- | --- |
 | `type` | Which canonical event it is. It decides the fields in `data`. |
 | `source` | The name of the module that submitted it, a non-empty `str`. |
-| `time` | When it happened, a `datetime` with a time zone. The provider tells it, or for an `order_requested` its submitter. It need not increase. |
+| `time` | When it happened, a `datetime` with a time zone. The provider tells it, or for an `order_requested` or a decision its submitter. It need not increase. |
 | `sequence` | Its place in the one order. The engine sets it: the first is 1, and each is one more than the one before. |
 | `data` | The canonical fields, read-only. |
 
@@ -32,6 +32,9 @@ Every event has these attributes:
 | `trade` | `symbol` (`str`), `price`, `quantity` (`Decimal`) |
 | `quote` | `symbol` (`str`), `bid_price`, `bid_quantity`, `ask_price`, `ask_quantity` (`Decimal`) |
 | `order_requested` | `adapter`, `order_id`, `symbol`, `side` (`str`), `quantity`, `limit_price` (`Decimal`) |
+| `order_approved` | `order_id` (`str`) |
+| `order_refused` | `order_id`, `reason` (`str`) |
+| `order_not_sent` | `order_id`, `reason` (`str`) |
 | `order_accepted` | `order_id` (`str`) |
 | `order_filled` | `order_id`, `fill_id`, `symbol`, `side` (`str`), `price`, `quantity` (`Decimal`), `currency` (`str`) |
 | `order_fee` | `order_id`, `fill_id`, `fee_id` (`str`), `amount` (`Decimal`), `currency` (`str`) |
@@ -45,6 +48,8 @@ Every event has these attributes:
 All fields of a type are required, except that `limit_price` may be left out (`OPTIONAL` in `data/schema.py`). No others are allowed, each must have exactly the listed type, and a `Decimal` must be finite. The time zone of `time` is kept as its fixed UTC offset.
 
 An `order_requested` asks the execution engine to place an order with the adapter named `adapter`, and any module may submit it (see [execution-engine.md](execution-engine.md)). Its other fields are those of the `OrderRequest`. Without a `limit_price`, any price is allowed.
+
+`order_approved`, `order_refused` and `order_not_sent` are the decisions about an order. Only the execution engine submits them.
 
 The other `order_` types are the results of an order, which an adapter submits. `order_id` is the `id` of the `OrderRequest`. In a fill, `side` is `buy` or `sell`, `quantity` is that of this fill alone, and `fill_id` stays the same when the fill is reported again. The schema checks only that `side` is a `str`. `currency` is that of the price. An `order_fee` names its fill by `order_id` and `fill_id`; a positive `amount` is paid, a negative one is a rebate.
 
@@ -112,7 +117,11 @@ The adapter is created with `Registry.create` and added with `add`, not `add_reg
 
 ## Recording and replay
 
-`DataEngine(record)` writes every accepted event to `record`, a text stream that the caller opens and closes. Each line is one JSON object with `sequence`, `type`, `source`, `time`, `recorded` and `data`, in sequence order. `recorded` is the time in UTC at which the engine accepted the event; it is not part of the `Event`. `Decimal` values are written as strings, so they stay exact.
+`DataEngine(record)` writes every accepted event to `record`, a text stream that the caller opens and closes. Each line is one JSON object with `sequence`, `type`, `source`, `time`, `recorded`, `cause` and `data`, in sequence order. `recorded` is the time in UTC at which the engine accepted the event. `Decimal` values are written as strings, so they stay exact.
+
+`cause` is the `sequence` of the event during whose delivery this one was submitted, or `null` when it was submitted between deliveries, as by start-up code. The engine finds it itself: `submit` waits while another thread's event is delivered, so a call during a delivery comes from a receiver of that event, or from an adapter that was handed an order. The cause of a request is thus the event its submitter was receiving, and the cause of a decision is its request. A result can arrive at any time, so its `order_id`, not its cause, links it to the order.
+
+`recorded` and `cause` are not part of the `Event`, so no subscriber sees the cause.
 
 `replay(recording)` delivers the recorded events in the same way as the first time, with their recorded numbers and times, so subscribers receive equal events. To replay a whole recording:
 
@@ -122,9 +131,9 @@ The adapter is created with `Registry.create` and added with `add`, not `add_reg
 
 The recording already holds what subscribers submitted in the first run. During a replay their submissions are checked and then dropped, so a subscriber can't add new events to it. An engine made with `replaying=True` drops every submission, also before and after `replay`.
 
-A replay that is itself recorded writes the same lines as the original recording.
+A replay that is itself recorded writes the same lines as the original recording, causes included.
 
-A damaged line, a `recorded` time that is missing, malformed, not in UTC (a zoneless one included) or earlier than the one before, or a gap in the sequence raises `RecordingError`, with the line number in `line`. The events on earlier lines have been delivered by then. Open a recording file with `errors="replace"`, so that undecodable bytes are reported by line too. `replay` raises `RuntimeError` when called during a delivery or another replay.
+A damaged line, a missing `cause` (as in recordings made before causes were kept), one that is not `null` or the number of an earlier event, a `recorded` time that is missing, malformed, not in UTC (a zoneless one included) or earlier than the one before, or a gap in the sequence raises `RecordingError`, with the line number in `line`. The events on earlier lines have been delivered by then. Open a recording file with `errors="replace"`, so that undecodable bytes are reported by line too. `replay` raises `RuntimeError` when called during a delivery or another replay.
 
 ## Clock
 

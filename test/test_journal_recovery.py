@@ -89,14 +89,17 @@ class RecoveryTest(unittest.TestCase):
                         # The time of the state, the orders, the snapshot and the report.
                         self.assertEqual(observer.states[-1], self.states[whole - 1])
 
-    def test_a_crash_between_an_order_request_and_its_results_leaves_the_order_open(self):
-        request = next(number for number, event in enumerate(self.events, start=1)
-                       if event.type == "order_requested" and event.data["order_id"] == "plugin-1")
-        self.assertEqual(self.events[request].data["order_id"], "plugin-1")  # its first result
-        modules, world = self.recover(request, 0.5)
-        self.assertIn("order plugin-1", world.calls)  # it did reach the provider
-        order = modules["execution"].order("plugin-1")
-        self.assertEqual((order.state, order.filled), (OrderState.SENT, 0))
+    def test_a_crash_around_the_approval_shows_whether_the_order_can_have_been_sent(self):
+        approval = next(number for number, event in enumerate(self.events, start=1)
+                        if event.type == "order_approved" and event.data["order_id"] == "plugin-1")
+        self.assertEqual([(event.type, event.data["order_id"]) for event in self.events[approval - 2:approval + 1]],
+                         [(kind, "plugin-1") for kind in ("order_requested", "order_approved", "order_accepted")])
+        for whole, sent, state in ((approval - 1, False, OrderState.CREATED), (approval, True, OrderState.SENT)):
+            with self.subTest(state=state):
+                modules, world = self.recover(whole, 0.5)
+                self.assertEqual("order plugin-1" in world.calls, sent)  # whether it did reach the provider
+                order = modules["execution"].order("plugin-1")
+                self.assertEqual((order.state, order.filled), (state, 0))
 
 
 if __name__ == "__main__":

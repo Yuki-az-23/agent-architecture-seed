@@ -8,7 +8,7 @@ The interfaces live in `core/`:
 
 - An `OrderRequest` is what to trade: `id`, `symbol`, `side`, `quantity` and `limit_price` (`None` allows any price). It can't be changed.
 - An `OrderSink` is where the engine hands over orders: `send(order)`. An adapter that can trade publishes it as `orders`.
-- A request to place an order is an `order_requested` event, and there is no other way to place one. Results come back only as events too. Both are submitted to the `EventSink` (see [data-engine.md](data-engine.md)).
+- A request to place an order is an `order_requested` event, and there is no other way to place one. The engine's decision about an order and the results come only as events too. All are submitted to the `EventSink` (see [data-engine.md](data-engine.md)).
 
 `ExecutionEngine` is a module named `execution`. Start-up code calls its `place` and `order` methods.
 
@@ -37,14 +37,29 @@ A rejection after a partial fill ends the order as rejected, and the earlier fil
 ## Path of a request
 
 1. `place(adapter, request)` checks its input and submits an `order_requested` event, with the present time of the `clock`. A plugin can also submit the event to the `sink` itself, under its own name.
-2. When the event is delivered, the engine creates the order and runs the risk checks. So requests are handled in the order of their events.
-3. A refused order is rejected. Otherwise it is approved.
-4. The engine reads `orders` of the module named `adapter`. When there is none, the order is rejected as not sent.
-5. The order is marked sent, and then `send` is called, all before the next event is delivered.
-6. The adapter submits each result as an event, and the engine applies it to the order. One submitted during `send` is delivered after the request's event has reached every subscriber.
-7. `order(id)` returns the present `OrderStatus`: `id`, `quantity`, `state`, `filled`, `remaining` and `rejection_reason`.
+2. When the event is delivered, the engine creates the order, still undecided (created), and runs the risk checks. So requests are handled in the order of their events.
+3. When they approve, the engine reads `orders` of the module named `adapter`.
+4. It submits its decision (see below), which is recorded at once.
+5. If the decision is an approval, it then calls `send`, before the next event is delivered.
+6. The decision is delivered after the request's event has reached every subscriber. Only then does the order become sent or rejected.
+7. The adapter submits each result as an event, and the engine applies it to the order. One submitted during `send` is delivered after the decision.
+8. `order(id)` returns the present `OrderStatus`: `id`, `quantity`, `state`, `filled`, `remaining` and `rejection_reason`.
 
 `place` returns after the request and the results submitted during `send` have been handled. Only when a subscriber calls it during a delivery does it return earlier, before the order exists, because the new event waits for its turn.
+
+## Decision events
+
+Each request that creates an order gets one decision, with the `order_id` and the source `execution`:
+
+| Type | Meaning | Effect on the order |
+| --- | --- | --- |
+| `order_approved` | the risk checks passed and the adapter takes orders | approve, then send |
+| `order_refused` | a risk check refused it, with the `reason` | reject with `reason` |
+| `order_not_sent` | no adapter of that name takes orders, as `reason` says | reject with `reason` |
+
+The decision is recorded before the hand-over. When that fails, the engine logs the error, the order is never sent, and it stays created. So an order without a recorded approval was never sent, and one with an approval may have been. The recorded `cause` of a decision is its request (see [data-engine.md](data-engine.md)).
+
+A request that creates no order, because its id was used before or a field is invalid, gets no decision. A second decision about an order is logged as a warning and changes nothing.
 
 ## Risk checks
 
@@ -58,7 +73,7 @@ A check is a callable that takes the `OrderRequest` and returns `None` to approv
 | `order_filled` | fill by `quantity`; a `fill_id` already counted for this order changes nothing |
 | `order_rejected` | reject with `reason` |
 
-A result for an unknown order, or one that the order's state does not allow, is logged as a warning and changes nothing. A rejection made by the engine itself, such as by a risk check, is not an event. Only `order(id)` tells it.
+A result for an unknown order, or one that the order's state does not allow, is logged as a warning and changes nothing. The same goes for one about an undecided order, because that was never sent.
 
 `ExampleAdapter` takes orders when its constructor gets a provider: a callable that takes a raw order and returns the raw replies. Its `send` calls the provider and submits the replies before it returns. `adapters/example.py` describes the raw formats.
 
@@ -118,9 +133,11 @@ kernel.stop()
 
 ## Replay
 
-Orders and the counted fills are kept in memory only. Replaying a recording into a new engine with the same risk checks rebuilds them, because it holds the requests and their results. [data-engine.md](data-engine.md) has the steps. Stand-ins that send nothing replace the adapters. Without its stand-in, an order that was sent live is rejected as not sent.
+Orders and the counted fills are kept in memory only. Replaying a recording into a new engine rebuilds them, because it holds the requests, the decisions and the results. [data-engine.md](data-engine.md) has the steps. Stand-ins that send nothing replace the adapters.
 
-What modules submit during a replay is dropped. So `place` creates no order then, and a subscriber that places an order again does not double it: the recorded request creates it.
+The engine decides again about each recorded request, but the recorded decision counts, even if a risk check now answers differently. When the recording ends after a request and before its decision, the order stays created: it was never sent. When it ends after an approval, the order is sent and stays open, because it may have reached the provider.
+
+What modules submit during a replay is dropped, the engine's decisions included. So `place` creates no order then, and a subscriber that places an order again does not double it: the recorded request creates it.
 
 ## Milestone M3 summary
 

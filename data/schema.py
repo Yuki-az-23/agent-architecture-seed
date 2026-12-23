@@ -35,6 +35,18 @@ SCHEMAS: Mapping[str, Mapping[str, type]] = MappingProxyType({
         "quantity": Decimal,
         "limit_price": Decimal,  # left out when any price is allowed
     }),
+    # The execution engine's decision about an order: one for each request that creates an order.
+    "order_approved": MappingProxyType({
+        "order_id": str,
+    }),
+    "order_refused": MappingProxyType({
+        "order_id": str,
+        "reason": str,  # what the risk check said
+    }),
+    "order_not_sent": MappingProxyType({
+        "order_id": str,
+        "reason": str,  # that no adapter of the requested name takes orders
+    }),
     # The results of an order. `order_id` is the `id` of its `core.OrderRequest`.
     "order_accepted": MappingProxyType({
         "order_id": str,

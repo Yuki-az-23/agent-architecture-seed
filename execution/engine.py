@@ -1,8 +1,9 @@
 """The execution engine: takes order requests from events, checks risk, and sends orders.
 
 A request is handled while its event is delivered, live and in a replay, so a
-replay rebuilds the orders. `place` only submits such an event. The results come
-back as events too, as the package docstring of `core` describes.
+replay rebuilds the orders. `place` only submits such an event. The engine's
+decision about an order and the results are events too, and only their delivery
+changes the order, as the package docstring of `core` describes.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from execution.risk import RiskCheck
 _log = logging.getLogger(__name__)
 
 _REQUEST = "order_requested"
+_APPROVED, _REFUSED, _NOT_SENT = _DECISIONS = ("order_approved", "order_refused", "order_not_sent")
 _RESULTS = ("order_accepted", "order_filled", "order_rejected")
 
 
@@ -112,11 +114,15 @@ class ExecutionEngine(Module):
     def _receive(self, event: Event) -> None:
         if event.type == _REQUEST:
             self._handle_request(event)
-        elif event.type in _RESULTS:
-            self._apply_result(event)
+        elif event.type in _DECISIONS or event.type in _RESULTS:
+            self._apply(event)
 
     def _handle_request(self, event: Event) -> None:
-        """Create the order, check its risk and send it. An invalid request is logged and changes nothing."""
+        """Create the order, decide about it, submit the decision, and then send an approved order.
+
+        The order stays undecided until the decision is delivered. An invalid
+        request is logged and changes nothing.
+        """
         if self._context is None:
             _log.warning("ignored event %d, %s: the execution engine is stopped", event.sequence, event.type)
             return
@@ -130,34 +136,47 @@ class ExecutionEngine(Module):
             _log.warning("ignored event %d, %s: %s", event.sequence, event.type, error)
             return
         self._orders[request.id] = order
+        decision, result = _APPROVED, {"order_id": request.id}
         refusal = self._refusal(request)
         if refusal is not None:
-            order.reject(refusal)
-            return
-        order.approve()
+            decision, result["reason"] = _REFUSED, refusal
+        else:
+            try:
+                orders: OrderSink = self._context.read(adapter, "orders")
+            except KeyError:
+                decision, result["reason"] = _NOT_SENT, f"not sent: no adapter named {adapter!r} takes orders"
+        clock: Clock = self._context.read("data", "clock")
+        sink: EventSink = self._context.read("data", "sink")
         try:
-            sink: OrderSink = self._context.read(adapter, "orders")
-        except KeyError:
-            order.reject(f"not sent: no adapter named {adapter!r} takes orders")
+            sink.submit(decision, self.name, clock.now(), result)
+        except Exception:
+            _log.exception("order %r is not sent and stays undecided: submitting %s failed", request.id, decision)
             return
-        order.send()
+        if decision != _APPROVED:
+            return
         try:
-            sink.send(request)
+            orders.send(request)
         except Exception:
             # The provider may have the order, so it stays open and is not sent again.
             _log.exception("sending order %r to %r failed, so its outcome is unknown", request.id, adapter)
 
-    def _apply_result(self, event: Event) -> None:
-        """Apply a result to its order. One that doesn't fit is logged and changes nothing."""
+    def _apply(self, event: Event) -> None:
+        """Apply a decision or a result to its order. One that doesn't fit is logged and changes nothing."""
         id = event.data["order_id"]
         order = self._orders.get(id)
         if order is None:
             _log.warning("ignored event %d, %s: order %r is unknown", event.sequence, event.type, id)
             return
         try:
-            if event.type == "order_accepted":
+            # One decision, and results only after it: an undecided order was never sent.
+            if (event.type in _DECISIONS) != (order.state is OrderState.CREATED):
+                raise OrderError(f"it does not fit order {id!r} while it is {order.state.value}")
+            if event.type == _APPROVED:
+                order.approve()
+                order.send()
+            elif event.type == "order_accepted":
                 order.accept()
-            elif event.type == "order_rejected":
+            elif event.type in (_REFUSED, _NOT_SENT, "order_rejected"):
                 order.reject(event.data["reason"])
             else:
                 fill = (id, event.data["fill_id"])
