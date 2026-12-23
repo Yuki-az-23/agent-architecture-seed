@@ -1,1 +1,0 @@
-{"do": "answer", "task": "M5.2", "text": "A) A replay must answer exactly as the live run did. So the project records its own time when each event arrives, and a replay shows that recorded time again. The clock stands still while one event is handled."}

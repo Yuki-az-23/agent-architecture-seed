@@ -8,6 +8,7 @@ from pathlib import Path
 
 from core import (
     Adapter,
+    Clock,
     Context,
     Event,
     EventSink,
@@ -33,11 +34,13 @@ CONTEXT_METHODS = {
 }
 SINK_METHODS = {"submit": lambda self, type, source, time, data: None}
 STREAM_METHODS = {"subscribe": lambda self, receive: None}
+CLOCK_METHODS = {"now": lambda self: datetime(2026, 1, 1, tzinfo=timezone.utc)}
 ORDER_METHODS = {"send": lambda self, order: None}
 INTERFACES = [
     (Context, CONTEXT_METHODS),
     (EventSink, SINK_METHODS),
     (EventStream, STREAM_METHODS),
+    (Clock, CLOCK_METHODS),
     (OrderSink, ORDER_METHODS),
 ]
 

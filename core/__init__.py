@@ -37,9 +37,9 @@ twice by accident.
 The program runs live or replays a recording. In a replay the orders and their
 results come from the recording alone, each at its old place among the events.
 The execution engine handles a recorded request as it did live, risk checks
-included, so a check may depend only on the request, on fixed settings and on
-state built from events. What a module submits during a replay is dropped,
-because the recording already holds it. So a plugin that requests an order again
+included, so a check may depend only on the request, on fixed settings, on the
+`Clock` and on state built from events. What a module submits during a replay is
+dropped, because the recording already holds it. So a plugin that requests an order again
 does not place it twice, and one that now decides differently changes nothing.
 
 No real adapter runs in a replay. A stand-in under the same name replaces each
@@ -53,6 +53,16 @@ The mode, live or replay, is chosen once, by the start-up part in `kernel/`. It
 picks the real adapters or their stand-ins, and whether events come from the
 adapters or from a recording. It receives the parts as factories, so it imports
 no subsystem. No other module may ask which mode is running or depend on it.
+
+A module learns the present time only from the `Clock`, which the data engine
+publishes as `clock` in its `Context`, beside `sink` and `stream`. No module may
+read the system time directly: only the implementation of the `Clock` does. An
+adapter may still use the times its provider tells. The data engine reads the
+live clock once for each event it accepts and records that time beside the
+event, apart from `Event.time`. While the event is delivered, the clock stands
+still at that recorded time, live and in a replay, so a decision based on it
+repeats exactly. Between deliveries the modes differ (`Clock.now`), so a module
+may use a time it reads then only as the time of an event it submits.
 
 Positions and balances come from the recorded fills and fees alone. A fill
 carries the currency of its price, and a symbol at one provider always settles
@@ -93,6 +103,7 @@ names no provider.
 
 from core.contract import (
     Adapter,
+    Clock,
     Context,
     Event,
     EventSink,
@@ -107,6 +118,7 @@ from core.contract import (
 
 __all__ = [
     "Adapter",
+    "Clock",
     "Context",
     "Event",
     "EventSink",

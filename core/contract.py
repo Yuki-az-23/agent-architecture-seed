@@ -162,6 +162,32 @@ class EventStream(ABC):
         """
 
 
+class Clock(ABC):
+    """Where modules read the present time, instead of reading the system time directly.
+
+    The data engine publishes it as `clock` in its `Context`.
+    """
+
+    @abstractmethod
+    def now(self) -> datetime:
+        """Return the project's present time, in UTC and with that time zone set.
+
+        While an event is delivered, this is the time recorded when the data
+        engine accepted that event, live and in a replay. It is the same for
+        every call until the delivery ends, and it is not `Event.time`.
+
+        Between deliveries, when no accepted event waits for its delivery
+        either, it is the computer's present time when live. In a replay it is
+        still the recorded time of the last event delivered, and before the
+        first one it is the start of 1970.
+
+        It never goes backwards while the program runs, but it can repeat, even
+        for different events. When the computer's clock is set back, the
+        implementer must keep returning and recording the latest time it gave
+        until the computer's clock has passed it.
+        """
+
+
 class Side(Enum):
     """Whether an order buys or sells."""
 

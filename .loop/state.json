@@ -1,5 +1,5 @@
 {
-  "spent_usd": 21.293,
+  "spent_usd": 21.9372,
   "tasks": [
     {
       "id": "M1",
@@ -584,7 +584,7 @@
         "The docstrings state how a module finds the clock and that modules must not read the system time directly.",
         "`core/` contains no clock implementation and names no provider, `Event` and the existing method signatures are unchanged, and `python3 -m agent_loop check` passes."
       ],
-      "status": "blocked",
+      "status": "done",
       "owner": "core-architect",
       "kind": "architecture",
       "needs": [],
@@ -592,8 +592,8 @@
       "error": "",
       "advice": [],
       "papers": [],
-      "decision": "",
-      "summary": "",
+      "decision": "A) A replay must answer exactly as the live run did. So the project records its own time when each event arrives, and a replay shows that recorded time again. The clock stands still while one event is handled.",
+      "summary": "The core contract now defines an abstract `Clock` with `now()`, which modules find as `clock` in the data engine's `Context` and use instead of the system time. While an event is delivered, it shows the time recorded when that event was accepted, live and in a replay; the docstrings also settle what it shows between deliveries, that it is in UTC and that it never goes backwards. Only the contract exists so far: the data engine does not implement, record or publish the clock yet.",
       "why": "architecture",
       "question": "When old events are replayed, what time should modules see?\nA: the time our program recorded when it accepted each event. For: time-based decisions repeat. Against: one more recorded field; time stands still during handling.\nB: the provider's time on the event. For: nothing new to store. Against: it can go backwards and hides arrival delays.\nC: today's computer time. For: simplest. Against: replays behave differently.\nI would take A. The evidence is indirect: two recent preprints, neither testing this exact choice.\nWhat was found:\n- arXiv:1705.05937 Engineering Record And Replay For Deployability: Extended Technical Report: says nothing direct about it\n- arXiv:1407.6062 SMaRtLight: A Practical Fault-Tolerant SDN Controller: says nothing direct about it\n- arXiv:1603.07351 Non-determinism in Byzantine Fault-Tolerant Replication: says nothing direct about it\n- arXiv:2301.02444 High-Performance Deterministic Concurrency using Lingua Franca: says nothing direct about it\n- arXiv:1905.12133 One SQL to Rule Them All: says nothing direct about it\n- The validator's view: None of the abstracts states a finding about what a clock should show during a replay: they cover low-overhead record and replay, SDN fault tolerance, non-determinism in Byzantine replication, deterministic reactor performance and event-time semantics in SQL, so applying any of them to recorded acceptance time versus event time or present time needs an added step, and a person should decide.\n- arXiv:2608.14601 OneBarrier: What a Network Must Provide for Transparent Fault Tolerance to Be Free: says nothing direct about it\n- arXiv:2607.04958 Look-Ahead-Freedom as Temporal Non-Interference: A Verifiable Correctness Property for Backtesting and Agentic Trading Pipelines: says nothing direct about it\n- The validator's view: Neither abstract states a finding about what a clock should show in a replay: OneBarrier lists virtual time as one of several parts of a determinism shim for crash recovery, without comparing clock designs or recording a time per event, and the look-ahead paper separates availability from reference time for bias checking, so applying either to option A over B or C takes an added inference.\n"
     },
