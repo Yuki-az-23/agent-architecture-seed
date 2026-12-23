@@ -60,6 +60,8 @@ A result for an unknown or not yet sent order, or one that the order's state doe
 
 `ExampleAdapter` takes orders when its constructor gets a provider: a callable that takes a raw order and returns the raw replies. Its `send` calls the provider and submits the replies before it returns. `adapters/example.py` describes the raw formats.
 
+A fill carries no fee. The provider bills fees in its account statements, and `ExampleAdapter.fetch_statement()` submits each as an `order_fee` event (see [data-engine.md](data-engine.md)). The engine ignores it.
+
 ## Order of modules
 
 Add the modules to the kernel in this order:
@@ -86,7 +88,7 @@ def provider(order):  # the invented provider: accepts and fills every order
     reply = {"ref": order["ref"], "ems": 1767323045006}
     yield {**reply, "st": "ACK"}
     yield {**reply, "st": "DONE", "xid": "f1", "tkr": order["tkr"], "dir": order["dir"],
-           "px": "10.25", "vol": order["vol"]}
+           "px": "10.25", "vol": order["vol"], "ccy": "USD"}
 
 
 registry = Registry()

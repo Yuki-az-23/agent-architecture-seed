@@ -12,7 +12,7 @@ PORTFOLIO = Path(__file__).resolve().parents[1] / "portfolio"
 
 
 class Stream:
-    """A stand-in for the data engine, whose schema has no currency or fee yet."""
+    """A stand-in for the data engine, which lets a test send what the schema refuses."""
 
     def __init__(self, portfolio):
         self.events = []

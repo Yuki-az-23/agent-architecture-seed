@@ -18,7 +18,7 @@ EMS = 1767323045006
 TIME = datetime(2026, 1, 2, 3, 4, 5, 6000, tzinfo=timezone.utc)
 ORDER = OrderRequest("order-1", "ABC", Side.BUY, Decimal("10"), Decimal("10.50"))
 ACK = {"ref": "order-1", "st": "ACK", "ems": EMS}
-FILL = {**ACK, "st": "DONE", "xid": "f1", "tkr": "ABC", "dir": "B", "px": "10.25", "vol": "10"}
+FILL = {**ACK, "st": "DONE", "xid": "f1", "tkr": "ABC", "dir": "B", "px": "10.25", "vol": "10", "ccy": "EUR"}
 NO = {**ACK, "st": "NO", "why": "no funds"}
 
 
@@ -75,7 +75,7 @@ class OrderPathTests(unittest.TestCase):
         self.assertEqual((status.state, status.filled, status.remaining), (OrderState.FILLED, 10, 0))
         self.assertEqual(run.sent, [{"ref": "order-1", "tkr": "ABC", "dir": "B", "vol": "10", "lim": "10.50"}])
         fill = {"order_id": "order-1", "fill_id": "f1", "symbol": "ABC", "side": "buy",
-                "price": Decimal("10.25"), "quantity": Decimal("10")}
+                "price": Decimal("10.25"), "quantity": Decimal("10"), "currency": "EUR"}
         self.assertEqual(run.events(), [
             ("order_accepted", "example", TIME, {"order_id": "order-1"}),
             ("order_filled", "example", TIME, fill),

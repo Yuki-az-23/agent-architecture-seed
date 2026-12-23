@@ -183,6 +183,7 @@ class FakeAdapter(Adapter, OrderSink):
             side="buy",
             price=Decimal("1.5"),
             quantity=Decimal(quantity),
+            currency="USD",
         )
 
     def reject(self, order_id):

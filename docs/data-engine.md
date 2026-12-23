@@ -31,12 +31,20 @@ Every event has these attributes:
 | `trade` | `symbol` (`str`), `price`, `quantity` (`Decimal`) |
 | `quote` | `symbol` (`str`), `bid_price`, `bid_quantity`, `ask_price`, `ask_quantity` (`Decimal`) |
 | `order_accepted` | `order_id` (`str`) |
-| `order_filled` | `order_id`, `fill_id`, `symbol`, `side` (`str`), `price`, `quantity` (`Decimal`) |
+| `order_filled` | `order_id`, `fill_id`, `symbol`, `side` (`str`), `price`, `quantity` (`Decimal`), `currency` (`str`) |
+| `order_fee` | `order_id`, `fill_id`, `fee_id` (`str`), `amount` (`Decimal`), `currency` (`str`) |
 | `order_rejected` | `order_id`, `reason` (`str`) |
+| `account_position` | `snapshot_id`, `symbol` (`str`), `quantity` (`Decimal`) |
+| `account_balance` | `snapshot_id`, `currency` (`str`), `amount` (`Decimal`) |
+| `account_exposure` | `snapshot_id`, `symbol` (`str`), `amount` (`Decimal`) |
+| `account_pnl` | `snapshot_id`, `currency` (`str`), `realized`, `unrealized` (`Decimal`) |
+| `account_snapshot` | `snapshot_id` (`str`), `figures` (`Decimal`) |
 
 All fields of a type are required, no others are allowed, each must have exactly the listed type, and a `Decimal` must be finite. The time zone of `time` is kept as its fixed UTC offset.
 
-The `order_` types are the results of an order, which an adapter submits. `order_id` is the `id` of the `OrderRequest`. In a fill, `side` is `buy` or `sell`, `quantity` is that of this fill alone, and `fill_id` stays the same when the fill is reported again. The schema checks only that `side` is a `str`.
+The `order_` types are the results of an order, which an adapter submits. `order_id` is the `id` of the `OrderRequest`. In a fill, `side` is `buy` or `sell`, `quantity` is that of this fill alone, and `fill_id` stays the same when the fill is reported again. The schema checks only that `side` is a `str`. `currency` is that of the price. An `order_fee` names its fill by `order_id` and `fill_id`; a positive `amount` is paid, a negative one is a rebate.
+
+The `account_` types are a provider's own figures, which only serve as a check. The events of one snapshot share `snapshot_id`, and `account_snapshot` closes it with the number of `figures` before it. The `core` package docstring says when a snapshot is complete and how to compare it.
 
 ## From adapter to subscriber
 
@@ -50,6 +58,8 @@ Delivery is synchronous, one event at a time, in sequence order. Each event reac
 A subscriber receives only events whose delivery begins after it subscribed. It holds up the others while it runs, so it must return soon.
 
 `adapters/` holds one example, `ExampleAdapter`, the module `example`. Its provider is invented and needs no network. The adapter takes the raw trades from an iterable given to its constructor. When a provider is also given, it takes orders and submits their results (see [execution-engine.md](execution-engine.md)). `adapters/example.py` describes the raw formats.
+
+Given a source of raw account statements, `fetch_statement()` fetches one and submits its fees and then its figures. Call it like `feed()`, after `Kernel.start()` has returned, from the start-up code and not from a subscriber. Results of orders sent while it submits wait until the snapshot is closed.
 
 ## Order of modules
 
@@ -91,6 +101,7 @@ The adapter is created with `Registry.create` and added with `add`, not `add_reg
 
 - A raw trade that `ExampleAdapter` can't translate raises `AdapterError` from `feed()`. It names the adapter and the problem, and nothing is submitted for that message. Messages before it have been delivered. Calling `feed()` again goes on with the message after it.
 - `feed()` raises `RuntimeError` when the adapter is not started.
+- A raw statement that can't be translated makes `fetch_statement()` raise `AdapterError`, and nothing from it is submitted, its fees included. It raises `RuntimeError` when the adapter is not started or has no source of statements.
 - An unknown type or invalid fields make `submit` raise `SchemaError`, a `ValueError` with `event_type` and `field`. The event uses up no sequence number and reaches no subscriber.
 - When writing the recording fails, `submit` raises that error. The event is not delivered and its number stays unused.
 - A subscriber that raises an `Exception` is logged and stays subscribed. The event still reaches the others, and `submit` does not raise.

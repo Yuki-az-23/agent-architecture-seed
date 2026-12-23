@@ -1,5 +1,5 @@
 {
-  "spent_usd": 15.4731,
+  "spent_usd": 16.6061,
   "tasks": [
     {
       "id": "M1",
@@ -505,7 +505,7 @@
         "A test shows that recorded fills, fees and account figures are equal after a replay.",
         "The tables in `docs/data-engine.md` match `SCHEMAS`, the example in `docs/execution-engine.md` runs, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "adapter-specialist",
       "kind": "change",
       "needs": [
@@ -517,7 +517,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "Fills now carry their currency, and the schema declares a fee event, four account figure events and a closing snapshot event. The example adapter's new `fetch_statement()` submits a raw statement's fees and then its figures, holds back order results until the snapshot is closed, and submits nothing from a malformed statement, its fees included; `agent_loop check` passes with 181 tests.",
       "why": "",
       "question": ""
     },

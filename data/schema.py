@@ -37,10 +37,46 @@ SCHEMAS: Mapping[str, Mapping[str, type]] = MappingProxyType({
         "side": str,  # the value of a `core.Side`
         "price": Decimal,
         "quantity": Decimal,  # of this fill alone
+        "currency": str,  # of the price
+    }),
+    # A fee of the fill that `order_id` and `fill_id` name.
+    "order_fee": MappingProxyType({
+        "order_id": str,
+        "fill_id": str,
+        "fee_id": str,  # the same when the fee is reported again
+        "amount": Decimal,  # positive is paid, negative is a rebate
+        "currency": str,
     }),
     "order_rejected": MappingProxyType({
         "order_id": str,
         "reason": str,
+    }),
+    # A provider's own account figures, only for comparison (see `core`). The
+    # events of one snapshot share `snapshot_id`; `account_snapshot` closes it.
+    "account_position": MappingProxyType({
+        "snapshot_id": str,
+        "symbol": str,
+        "quantity": Decimal,  # negative when short
+    }),
+    "account_balance": MappingProxyType({
+        "snapshot_id": str,
+        "currency": str,
+        "amount": Decimal,
+    }),
+    "account_exposure": MappingProxyType({
+        "snapshot_id": str,
+        "symbol": str,
+        "amount": Decimal,  # in the symbol's currency, negative when short
+    }),
+    "account_pnl": MappingProxyType({
+        "snapshot_id": str,
+        "currency": str,
+        "realized": Decimal,  # before fees
+        "unrealized": Decimal,
+    }),
+    "account_snapshot": MappingProxyType({
+        "snapshot_id": str,
+        "figures": Decimal,  # how many figure events the snapshot has
     }),
 })
 

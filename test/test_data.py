@@ -64,8 +64,21 @@ class SchemaTests(unittest.TestCase):
                     "side": str,
                     "price": Decimal,
                     "quantity": Decimal,
+                    "currency": str,
+                },
+                "order_fee": {
+                    "order_id": str,
+                    "fill_id": str,
+                    "fee_id": str,
+                    "amount": Decimal,
+                    "currency": str,
                 },
                 "order_rejected": {"order_id": str, "reason": str},
+                "account_position": {"snapshot_id": str, "symbol": str, "quantity": Decimal},
+                "account_balance": {"snapshot_id": str, "currency": str, "amount": Decimal},
+                "account_exposure": {"snapshot_id": str, "symbol": str, "amount": Decimal},
+                "account_pnl": {"snapshot_id": str, "currency": str, "realized": Decimal, "unrealized": Decimal},
+                "account_snapshot": {"snapshot_id": str, "figures": Decimal},
             },
         )
 
@@ -104,6 +117,21 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(record.getvalue(), before)
         submit(engine)
         self.assertEqual([event.sequence for event in received], [1, 2])
+
+
+    def test_a_fill_without_a_currency_and_an_incomplete_fee_are_refused(self):
+        fill = {"order_id": "o", "fill_id": "f", "symbol": "ABC", "side": "buy",
+                "price": Decimal(1), "quantity": Decimal(1), "currency": "EUR"}
+        fee = {"order_id": "o", "fill_id": "f", "fee_id": "x", "amount": Decimal(1), "currency": "EUR"}
+        engine = DataEngine()
+        received = subscribed(engine)
+        for kind, data, missing in [("order_filled", fill, ["currency"]), ("order_fee", fee, list(fee))]:
+            for field in missing:
+                with self.subTest(kind=kind, field=field):
+                    with self.assertRaises(SchemaError) as caught:
+                        submit(engine, kind, data={k: v for k, v in data.items() if k != field})
+                    self.assertEqual(caught.exception.field, field)
+        self.assertEqual(received, [])
 
 
 class DeliveryTests(unittest.TestCase):
