@@ -94,7 +94,7 @@
   "limits": {
     "tries_per_task": 3,
     "split_depth": 3,
-    "research_rounds": 2,
+    "research_rounds": 1,
     "check_minutes": 10,
     "call_minutes": 30,
     "call_usd": 3,
