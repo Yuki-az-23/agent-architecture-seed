@@ -20,27 +20,63 @@ A request to place an order is itself an event, whether a person or a plugin
 makes it. A module submits it to the `EventSink`, with the name of the adapter
 and every field of the `OrderRequest`, so it is numbered and recorded like all
 other events. There is no other path to an adapter. The execution engine handles
-the request at the moment its event is delivered: it runs the risk checks and,
-when they approve, hands the order to the adapter before the next event is
-delivered. A request with an order id that was used before changes nothing. No
-request may be submitted before every module has started, because its adapter
-could still be missing.
+the request at the moment its event is delivered: it runs the risk checks,
+submits its decision and, when that approves, hands the order to the adapter
+before the next event is delivered. A request with an order id that was used
+before changes nothing. No request may be submitted before every module has
+started, because its adapter could still be missing.
+
+A decision about an order is an event of its own too. The execution engine
+submits it to the `EventSink`, and there is no other path to the record. Each
+request that creates an order gets one decision: approved, refused by the risk
+checks, or not sent because no adapter of that name takes orders. It names the
+order's id and, unless it approves, the reason. Its event type is not one that
+adapters use, so it can't be mistaken for a provider's answer. A request that
+creates no order, because its id was used before or a field is invalid, gets no
+decision. A hand-over that raises adds none: the order keeps its approval and
+stays open.
+
+The decision is recorded before the order is handed over. When recording it
+fails, the order is not handed over, then or later, and stays undecided. So an
+order without a recorded approval was never sent, and one with an approval may
+have been.
+
+Only delivered events change an order, live and in a replay: the request creates
+it undecided, the decision makes it sent or rejected, and the results do the
+rest. What the execution engine works out while it handles the request does not
+change the order until the decision is delivered.
+
+The data engine records the cause of every event beside it: the number of the
+event during whose delivery it was submitted, or explicitly none when it was
+submitted between deliveries, as by start-up code. No module names a cause, and
+receivers don't see it, so nothing can depend on it. The cause of a decision is
+thus its request, and the cause of a request is the event that its submitter was
+receiving. A result can arrive at any time, so the order's id links it to the
+order, not its cause.
 
 An adapter that can trade publishes an `OrderSink` as `orders` in its `Context`
 when it starts. The execution engine reads it by the adapter's name when it
-sends an order, not when it starts, because the adapters start later. Results
+decides about an order, not when it starts, because the adapters start later. Results
 return only as events: the adapter submits every acceptance, fill, rejection and
 fee to the `EventSink`. When the hand-over raises, the outcome is unknown: the
 order stays open and is never sent again automatically, so nothing is ordered
 twice by accident.
 
-The program runs live or replays a recording. In a replay the orders and their
-results come from the recording alone, each at its old place among the events.
-The execution engine handles a recorded request as it did live, risk checks
+The program runs live or replays a recording. In a replay the orders,
+decisions and results come from the recording alone, each at its old place among
+the events. The execution engine handles a recorded request as it did live, risk checks
 included, so a check may depend only on the request, on fixed settings, on the
 `Clock` and on state built from events. What a module submits during a replay is
-dropped, because the recording already holds it. So a plugin that requests an order again
-does not place it twice, and one that now decides differently changes nothing.
+dropped, because only the recording says what happened. So a plugin that requests
+an order again does not place it twice, and one that now decides differently
+changes nothing.
+
+The decision that the execution engine submits again is dropped in the same way:
+the recorded one counts, even if a check now answers differently. When the
+recording ends after a request and before its decision, as after a crash, the
+replay shows the order as undecided and not sent, because it never was. When it
+ends after an approval, the order is open, because it may have reached the
+provider.
 
 No real adapter runs in a replay. A stand-in under the same name replaces each
 one and never contacts a provider. It publishes an `OrderSink` exactly when the

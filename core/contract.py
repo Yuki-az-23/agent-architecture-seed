@@ -98,7 +98,7 @@ class Event:
     time: datetime
     """When it happened, with a time zone. It need not increase.
 
-    The provider tells it, or for a request to place an order its submitter.
+    The provider tells it, or for an order request or a decision its submitter.
     """
 
     sequence: int
@@ -115,8 +115,9 @@ class EventSink(ABC):
     """Where modules submit canonical fields. The data engine implements it.
 
     Adapters submit what a provider tells them. Any module may submit a request
-    to place an order, which is the only way to place one. Modules other than
-    adapters submit nothing else.
+    to place an order, which is the only way to place one. The execution engine
+    alone also submits its decisions about orders. Modules other than adapters
+    submit nothing else.
 
     Raw provider data ends before this interface: a caller must already have
     translated the provider's names, units and formats into canonical ones.
@@ -130,15 +131,18 @@ class EventSink(ABC):
         and refuse values in `data` that are not immutable. It raises
         `ValueError` for invalid fields, which then use up no sequence number
         and reach no subscriber. Otherwise it gives the event the next
-        sequence number and delivers it as `EventStream` describes.
+        sequence number, records it with its cause when a recording is kept,
+        and then delivers it as `EventStream` describes. When recording fails
+        it raises that error, and the event is not delivered either.
 
         A caller can rely on every subscriber having received the event when
         this returns. The exception is a call made by a subscriber while it
-        receives an event: the new event is delivered after the current one
-        has reached every subscriber, so this may return earlier.
+        receives an event: the new event is recorded at once but delivered
+        after the current one has reached every subscriber, so this may return
+        before the delivery.
 
         During a replay the implementer must check the fields as always and
-        then drop them, because the recording already holds the event. It
+        then drop them, because only the recording says what happened. It
         does not tell the caller, which must not depend on the mode.
         """
 
@@ -221,8 +225,8 @@ class OrderSink(ABC):
     """Where the execution engine hands over orders. An adapter that can trade offers it.
 
     The adapter publishes it as `orders` in its `Context`, and the execution
-    engine reads it by the adapter's name when it sends an order. A `KeyError`
-    from that read means that the order was not handed over. In a replay the
+    engine reads it by the adapter's name when it decides about an order. A
+    `KeyError` from that read means that the order is not sent. In a replay the
     adapter's stand-in offers it (see the package docstring).
     """
 
@@ -248,7 +252,8 @@ class OrderSink(ABC):
         has told it.
 
         Returning does not mean that the order was accepted. The caller calls
-        this while the request's event is being delivered, so a result
+        this after submitting its approval without an error, and while the
+        request's event is being delivered, so a result
         submitted meanwhile is delivered after that event has reached every
         subscriber. The implementer holds up all other subscribers, so it must
         return soon. It must not wait here for another thread that submits an
