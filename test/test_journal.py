@@ -91,6 +91,11 @@ class ReadTests(JournalCase):
         self.assertEqual(list(read(self.path, older)), LINES)
         self.refused_at(self.stored(), 2, Head(2, "f" * 64))
 
+    def test_an_expected_head_with_a_negative_count_is_refused(self):
+        head = self.write()
+        with self.assertRaises(ValueError):
+            read(self.path, Head(-1, head.hash))
+
     def test_a_last_line_without_its_end_is_incomplete_and_the_others_are_given(self):
         head = self.write()
         whole = self.path.read_bytes()
@@ -104,6 +109,21 @@ class ReadTests(JournalCase):
 
 
 class WriterTests(JournalCase):
+    def test_a_new_file_is_synced_with_its_folder(self):
+        synced = []
+        with mock.patch.object(os, "fsync", lambda number: synced.append(os.fstat(number).st_ino)):
+            JournalWriter(self.path).close()
+        self.assertEqual(synced, [self.path.parent.stat().st_ino])
+
+    def test_a_record_that_the_disk_takes_in_parts_is_stored_whole(self):
+        with JournalWriter(self.path) as writer:
+            file = writer._file
+            with mock.patch.object(writer, "_file", wraps=file) as slow:
+                slow.write.side_effect = lambda data: file.write(data[:7])
+                writer.write("one\n")
+            writer.write("two\n")
+        self.assertEqual(list(read(self.path)), ["one\n", "two\n"])
+
     def test_a_record_is_in_the_file_and_synced_when_write_returns(self):
         synced = []
         with JournalWriter(self.path) as writer:

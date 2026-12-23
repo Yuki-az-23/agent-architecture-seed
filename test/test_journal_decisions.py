@@ -49,6 +49,8 @@ class DecisionTests(unittest.TestCase):
             (7, 6, "order_approved", "plugin", None),
             (8, 6, "order_accepted", "plugin", None),  # submitted during the hand-over
         ])
+        for decision in (lines[1], lines[3], lines[6]):  # the clock stands still at the time of the request
+            self.assertEqual(decision["time"], lines[decision["cause"] - 1]["recorded"])
 
 
 if __name__ == "__main__":

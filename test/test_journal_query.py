@@ -61,7 +61,7 @@ class QueryTests(unittest.TestCase):
                 execution.place("fake", request("large", "11"))
                 execution.place("nowhere", request("unsent"))
                 execution.place("fake", request("unwanted"))
-                adapter.report("order_rejected", "unwanted", reason="no funds")
+                adapter.report("order_rejected", "unwanted", reason="no funds\nclosed")
                 data.submit("trade", "fake", TIME, TRADE)
                 data.submit("order_requested", "plugin", TIME, {**REQUEST, "order_id": "plugin"})  # used id
                 adapter.fill("sibling", "f1", Decimal(1))
@@ -70,6 +70,7 @@ class QueryTests(unittest.TestCase):
                                amount=Decimal("0.5"), currency="USD")
                 adapter.report("order_fee", "first", fill_id="f1", fee_id="c2",
                                amount=Decimal("0.1"), currency="USD")
+                adapter.accept("retried")  # before any request with this id, so it changes nothing
                 # An invalid request creates no order, so the next one with its id does.
                 for quantity in ("-1", "2"):
                     data.submit("order_requested", "plugin", TIME,
@@ -91,6 +92,8 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(sequences, sorted(sequences))
         trade, asked = explanation.records[:2]
         self.assertEqual((trade.cause, asked.cause, asked.data["quantity"]), (None, trade.sequence, "10"))
+        self.assertEqual(trade.time, TIME)
+        self.assertGreater(trade.recorded, TIME)
         self.assertEqual({record.data.get("order_id") for record in explanation.records[1:]}, {"plugin"})
         self.assertEqual(self.path.read_bytes(), before)
         with self.assertRaises(TypeError):
@@ -130,7 +133,8 @@ class QueryTests(unittest.TestCase):
     def test_an_order_the_provider_rejected_has_its_reason(self):
         explanation = self.explain("unwanted")
         self.assertEqual(types(explanation), ["order_requested", "order_approved", "order_rejected"])
-        self.assertEqual(explanation.records[2].data["reason"], "no funds")
+        self.assertEqual(explanation.records[2].data["reason"], "no funds\nclosed")
+        self.assertEqual(len(str(explanation).splitlines()), 4)  # the line end does not look like another record
 
     def test_an_open_order_of_start_up_code_begins_at_its_request(self):
         explanation = self.explain("start-up")
@@ -151,6 +155,12 @@ class QueryTests(unittest.TestCase):
         changed.write_bytes(self.path.read_bytes().replace(b"above the maximum", b"below the maximum"))
         with self.assertRaises(JournalError):
             explain(changed, "large")
+
+    def test_a_journal_without_the_expected_records_is_refused(self):
+        short = self.path.with_name("short")
+        short.write_bytes(b"".join(self.path.read_bytes().splitlines(keepends=True)[:-1]))
+        with self.assertRaises(JournalError):
+            explain(short, "large", expected=self.head)
 
     def test_a_cut_last_record_is_reported(self):
         cut = self.path.with_name("cut")
