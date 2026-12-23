@@ -1,5 +1,5 @@
 {
-  "spent_usd": 17.9651,
+  "spent_usd": 20.3884,
   "tasks": [
     {
       "id": "M1",
@@ -98,7 +98,7 @@
         "The mode is chosen in one place, and every subsystem runs the same code in both modes.",
         "A test runs one recorded scenario in both modes and gets the same orders, fills and portfolio."
       ],
-      "status": "new",
+      "status": "waiting",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -547,6 +547,136 @@
       "papers": [],
       "decision": "",
       "summary": "The portfolio now reconciles each complete provider snapshot with its local state from the same source and keeps the latest immutable report per source, logging differences and incomplete snapshots without changing the accounts. `docs/portfolio.md` describes the accounting and reconciliation and summarizes M4, and new tests cover the unit cases, an end-to-end run with replay and the doc's start-up example; `python3 -m agent_loop check` passes (189 tests).",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M5.1",
+      "title": "Decide how orders and adapters behave in a replay",
+      "detail": "Milestone M5, subsystem core. A replay rebuilds the portfolio today, but not the orders. `ExecutionEngine.place` in `execution/engine.py` is a direct call that no recording holds, so in a replay every result is ignored as belonging to an unknown order. The moment at which start-up code calls `handle_next` is not recorded either. Settle this and write only the contract into `core/`: the package docstring in `core/__init__.py`, the docstrings in `core/contract.py` that it affects (`EventSink` says only adapters submit), and a type only if the decision needs one. No engine, adapter or schema code.\n\nDecision to settle: where do the orders come from in a replay?\n\nA (recommended): a request to place an order is itself a recorded event, submitted through the existing `EventSink`. The execution engine handles it, risk checks included, when the event is delivered, in both modes. In a replay the request comes from the recording, and one that a plugin submits again is dropped, as `DataEngine.replay` already does with submissions. For: orders from a person and from a plugin both replay, at the same place among the events, and M6 needs recorded commands anyway. Against: sending happens during delivery, so a slow adapter holds up the other subscribers, and the separate `handle_next` call goes away.\nB: the plugins decide again in the replay and call the engine directly. For: also tries out changed logic. Against: orders placed by a person are lost, and new decisions may not fit the recorded results.\nC: a separate file of commands beside the recording. For: events stay as they are. Against: two files whose common order must be kept.\n\nThe contract must also say what differs between the modes. In a replay no real adapter runs. A stand-in under the same name takes orders exactly when the real one did, sends nothing and submits nothing, because the results come from the recording. The mode is chosen once, by the start-up part in `kernel/`, which receives the parts as factories and so imports no subsystem. No other module may ask which mode is running.",
+      "done_when": [
+        "The docstrings in `core/` state by which path a request to place an order reaches the execution engine, whether it is recorded, and at which moment it is handled.",
+        "The docstrings state where orders and their results come from in a replay, and what happens to a request that a module submits again during one.",
+        "The docstrings state what stands in for an adapter in a replay, and that it never contacts a provider.",
+        "The docstrings state that the mode is chosen in one place and that no other module may depend on it.",
+        "`core/` still imports only the standard library and itself and names no provider, existing method signatures are unchanged, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "blocked",
+      "owner": "core-architect",
+      "kind": "architecture",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "architecture",
+      "question": "When replaying a past run, where should orders come from?\nA: Record each order request as an event. For: orders from people and plugins both come back, in order. Against: a slow provider connection delays everyone else.\nB: Let plugins decide again. For: tests changed logic. Against: people's orders are lost, and results may not match.\nC: Keep requests in a second file. For: events stay unchanged. Against: two files must stay in step.\nI would take A: it replays what actually happened. No research found compares these, so this is engineering judgment.\nWhat was found:\n- arXiv:2611.06924 Replay Is a Family of Assertions: Fork-Safety in Event-Sourced Agent Runtimes: says nothing direct about it\n- arXiv:2602.23193 ESAA: Event Sourcing for Autonomous Agents in LLM-Based Software Engineering: says nothing direct about it\n- arXiv:1805.06267 Efficient and Deterministic Record & Replay for Actor Languages: says nothing direct about it\n- arXiv:1503.03653 Adaptive Logging for Distributed In-memory Databases: says nothing direct about it\n- doi:10.1109/ICDE.2014.6816685 Rethinking main memory OLTP recovery: says nothing direct about it\n- The validator's view: No abstract compares recording order requests as events with deciding again or keeping a separate command file: the closest, arXiv:2611.06924, says committed results must be served from the record without re-execution, which fits the no-real-adapter rule but not the question of where orders come from, and the others are analogies from agent, actor and database systems, one of them without an abstract.\n"
+    },
+    {
+      "id": "M5.2",
+      "title": "Decide how modules read the time in both modes",
+      "detail": "Milestone M5, subsystem core. The goal says that only the adapters and the clock differ between live and replay, but there is no clock. No module reads the present time yet, and `Event.time` is the provider's time, which need not increase. Settle how modules learn the time and add only the contract to `core/`: an abstract `Clock` with `now()` in `core/contract.py`, exported from `core/__init__.py`, the rule in the package docstring, and tests in `test/test_core.py`. No implementation.\n\nDecision to settle: what does the clock show in a replay?\n\nA (recommended): the data engine reads the live clock once for each event it accepts and records that time beside the event. While an event is delivered, `now()` gives that recorded time, in both modes. So a module that asks twice, or asks again in a replay, gets the same answer. `Event` itself stays unchanged. For: every decision based on time repeats exactly. Against: the recording gets one more field, and time stands still while one event is handled.\nB: the clock follows `Event.time`. For: no new field. Against: provider times can go backwards, several providers disagree, and delays in arrival are lost.\nC: a replay uses the computer's present time. For: simplest. Against: anything that depends on time behaves differently, which breaks the goal.\n\nThe contract must also say how modules find the clock (recommended: the data engine publishes it as `clock` in its `Context`, beside `sink` and `stream`), what `now()` returns between deliveries in each mode, that the time has a time zone, whether it can go backwards when the computer's clock is corrected, and that no module may read the system time directly. An adapter may still use its provider's times. Timers and scheduled actions are outside this milestone.",
+      "done_when": [
+        "`core/` defines an abstract `Clock` with `now()`, exported from `core/__init__.py`, and `test/test_core.py` shows that an incomplete implementation can't be instantiated.",
+        "The docstrings state what `now()` returns during a delivery and between deliveries, live and in a replay, that it has a time zone, and whether it can go backwards.",
+        "The docstrings state how a module finds the clock and that modules must not read the system time directly.",
+        "`core/` contains no clock implementation and names no provider, `Event` and the existing method signatures are unchanged, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "blocked",
+      "owner": "core-architect",
+      "kind": "architecture",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "architecture",
+      "question": "When old events are replayed, what time should modules see?\nA: the time our program recorded when it accepted each event. For: time-based decisions repeat. Against: one more recorded field; time stands still during handling.\nB: the provider's time on the event. For: nothing new to store. Against: it can go backwards and hides arrival delays.\nC: today's computer time. For: simplest. Against: replays behave differently.\nI would take A. The evidence is indirect: two recent preprints, neither testing this exact choice.\nWhat was found:\n- arXiv:1705.05937 Engineering Record And Replay For Deployability: Extended Technical Report: says nothing direct about it\n- arXiv:1407.6062 SMaRtLight: A Practical Fault-Tolerant SDN Controller: says nothing direct about it\n- arXiv:1603.07351 Non-determinism in Byzantine Fault-Tolerant Replication: says nothing direct about it\n- arXiv:2301.02444 High-Performance Deterministic Concurrency using Lingua Franca: says nothing direct about it\n- arXiv:1905.12133 One SQL to Rule Them All: says nothing direct about it\n- The validator's view: None of the abstracts states a finding about what a clock should show during a replay: they cover low-overhead record and replay, SDN fault tolerance, non-determinism in Byzantine replication, deterministic reactor performance and event-time semantics in SQL, so applying any of them to recorded acceptance time versus event time or present time needs an added step, and a person should decide.\n- arXiv:2608.14601 OneBarrier: What a Network Must Provide for Transparent Fault Tolerance to Be Free: says nothing direct about it\n- arXiv:2607.04958 Look-Ahead-Freedom as Temporal Non-Interference: A Verifiable Correctness Property for Backtesting and Agentic Trading Pipelines: says nothing direct about it\n- The validator's view: Neither abstract states a finding about what a clock should show in a replay: OneBarrier lists virtual time as one of several parts of a determinism shim for crash recovery, without comparing clock designs or recording a time per event, and the look-ahead paper separates availability from reference time for bias checking, so applying either to option A over B or C takes an added inference.\n"
+    },
+    {
+      "id": "M5.3",
+      "title": "Take order requests from recorded events",
+      "detail": "Milestone M5, subsystem execution, plus the event type in `data/schema.py`. Carry out the decision in the docstrings of `core/` about how a request to place an order travels and when it is handled. Leave `core/` unchanged. The names and details below assume that the request is a recorded event handled on delivery. If the docstrings say otherwise, follow them.\n\nDeclare the event type for a request in `SCHEMAS` in `data/schema.py`, with the adapter's name and every field of `OrderRequest`. `limit_price` can be `None`, but today every field is required and must be a `str` or a finite `Decimal`. Find a small explicit way to leave it out, such as optional fields in the schema, that survives recording and replay in `data/engine.py`.\n\nIn `execution/engine.py`, handle a request when its event arrives: create the order, run the risk checks, mark it sent, then call the adapter. Results that the adapter submits meanwhile are delivered afterwards. `place` stays as the convenient call for start-up code: it checks its input and submits the event. It must not create the order itself, because in a replay its submission is dropped and the recorded request creates the order. A request event with a used id, an unknown side or an invalid quantity is logged and changes nothing, since a subscriber must not raise. Remove `handle_next` if handling on delivery replaces it, and update its callers in `test/test_execution.py`, `test/test_adapters_orders.py`, `test/test_portfolio_reconciliation.py` and the runnable examples in `docs/execution-engine.md` and `docs/portfolio.md`. Keep what those tests prove.\n\n`execution/` must still import neither `data/` nor `adapters/`. Correct `docs/execution-engine.md`, which says that a replay does not rebuild orders, and the schema table in `docs/data-engine.md`.",
+      "done_when": [
+        "`SCHEMAS` in `data/schema.py` declares the order request, and a test shows that requests with and without a limit price are equal after a recording and a replay.",
+        "Tests show that requests are handled in the order of their events, and that one refused by a risk check never reaches the adapter.",
+        "A test replays a recording into a new execution engine, with a fake adapter that takes orders and submits nothing, and gets equal `OrderStatus` values for a filled, a partly filled, a provider-rejected and a risk-refused order.",
+        "A test shows that a subscriber which places an order on a trade event creates that order once live and once in the replay.",
+        "Tests show that a request event with a used id or invalid values changes nothing and does not stop later events.",
+        "The examples in `docs/execution-engine.md` and `docs/portfolio.md` run, both docs match the code, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "execution-engineer",
+      "kind": "change",
+      "needs": [
+        "M5.1"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M5.4",
+      "title": "Add the live and replay clock to the data engine",
+      "detail": "Milestone M5, subsystem data. Implement the `Clock` contract from `core/` as its docstrings describe it, and leave `core/` unchanged. The details below assume the recommended decision, in which the arrival time is recorded beside each event. If the docstrings say otherwise, follow them.\n\n`DataEngine` in `data/engine.py` takes the source of live time as an optional constructor argument, with the system time in UTC as the default, so that tests can pass a fixed one. It reads that source once for each accepted event, writes the time into the recorded line beside the existing keys, and publishes the clock in its `Context`. During a delivery the clock shows the time of the event being delivered, also when a subscriber submitted further events meanwhile, so the time has to travel with each pending event. In `replay` the time comes from the recorded line and the live source is never read. When a replay is itself recorded, the lines must be the same as in the original.\n\nCheck the new key like the others: a missing, malformed or zoneless time is refused with `RecordingError` and the line number. No recordings are kept in the repository, so older ones need no support. The system time may be read in this one place only. Extend `test/test_data.py`, and update the recording section and the module contract in `docs/data-engine.md`.",
+      "done_when": [
+        "A test with a subscriber that notes `now()` for each event gets the same times live and in a replay, including for an event submitted during a delivery.",
+        "A test shows that a replay never reads the source of live time.",
+        "A test shows that recording a replay gives exactly the same lines as the original recording.",
+        "Tests show that a missing, malformed or zoneless recorded time is refused with its line number.",
+        "A test finds no direct read of the system time in `core/`, `kernel/`, `registry/`, `execution/`, `portfolio/` and `adapters/`, and in `data/` only as the default live source.",
+        "`docs/data-engine.md` describes the clock and the recorded line as the code has them, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "data-engineer",
+      "kind": "change",
+      "needs": [
+        "M5.2"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M5.5",
+      "title": "Choose the mode in one place and prove parity",
+      "detail": "Milestone M5, subsystem kernel, plus one small stand-in in `adapters/`. Orders are already rebuilt from recorded requests, and the data engine already has a clock for both modes. What is missing is the one place that picks the mode, and the proof. Follow the docstrings in `core/`, and leave `core/`, `registry/` and `scripts/project_manifest.py` unchanged.\n\nIn a new file in `kernel/`, add a `Mode` enum with live and replay, and one start-up function or class that takes the mode and builds the kernel. It creates the data engine, the subscribers and the adapters in the documented order through the same code in both modes. Only here does the mode decide two things: real adapters or their stand-ins, and whether events come from the adapters or from `DataEngine.replay`. It receives the parts as factories or through a `Registry`, because `kernel/` may import only the standard library, `core` and `registry`. Registration stays explicit, one line for each part. The existing `Kernel` keeps its behaviour.\n\nAdd the stand-in in `adapters/`: an adapter with a given name that takes orders only when told to, sends nothing and submits nothing. An order to an adapter that takes none is then rejected the same way in both modes.\n\nAdd the parity test as `test/test_kernel_parity.py`. One start-up definition runs live with `ExampleAdapter`, a scripted provider and a changing test clock, and is recorded. It then runs in replay mode from that recording. The scenario has trades, a plugin that places an order on a trade and uses the clock, an order placed by start-up code, a full fill, partial fills, a provider rejection, a risk refusal, a hand-over that raises, late fees and an account statement.\n\nWrite `docs/runtime-parity.md` in the style of `docs/portfolio.md`: what differs between the modes, how to start each, a runnable example, limits and an M5 summary. Link it from `docs/kernel.md`.",
+      "done_when": [
+        "`Mode` is defined and compared in one file in `kernel/`, and a test shows that `core/`, `registry/`, `data/`, `execution/`, `portfolio/` and `adapters/` do not refer to it.",
+        "`test/test_kernel_parity.py` runs the described scenario live and in replay from one start-up definition, and gets equal events, order statuses, fills, portfolio snapshots and reconciliation reports.",
+        "The test shows that the replay calls neither the scripted provider nor the source of live time, and that the plugin saw the same times in both runs.",
+        "A test shows that an order to an adapter that takes no orders is rejected with the same reason in both modes.",
+        "A test confirms that `kernel/` imports only the standard library, `core` and `registry`.",
+        "A test runs the example in `docs/runtime-parity.md`, which matches the code and summarizes M5, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "kernel-engineer",
+      "kind": "change",
+      "needs": [
+        "M5.1",
+        "M5.3",
+        "M5.4"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
       "why": "",
       "question": ""
     }
