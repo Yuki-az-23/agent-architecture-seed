@@ -1,5 +1,5 @@
 {
-  "spent_usd": 27.499,
+  "spent_usd": 27.9622,
   "tasks": [
     {
       "id": "M1",
@@ -98,7 +98,7 @@
         "The mode is chosen in one place, and every subsystem runs the same code in both modes.",
         "A test runs one recorded scenario in both modes and gets the same orders, fills and portfolio."
       ],
-      "status": "waiting",
+      "status": "done",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -107,7 +107,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "`Runtime` in `kernel/runtime.py` is the only place that chooses live or replay. The execution engine, portfolio and plugins run the same code in both modes; the data engine is only told whether its events and clock come from a recording. The parity test runs one scenario in both modes and gets equal events, times, orders, fills, portfolio snapshots and reconciliation reports, and the replay never reaches the provider or the live clock. `python3 -m agent_loop check` passes (222 tests); `scripts/validate_project.py` could not be run separately because it needed approval.",
       "why": "",
       "question": ""
     },
