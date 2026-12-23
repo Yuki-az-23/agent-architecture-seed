@@ -1,5 +1,5 @@
 {
-  "spent_usd": 14.7876,
+  "spent_usd": 15.4731,
   "tasks": [
     {
       "id": "M1",
@@ -478,7 +478,7 @@
         "Tests show net and gross exposure for long and short positions, and `None` for exposure and unrealized profit without a price.",
         "`portfolio/` imports only the standard library and `core`, the manifest lists `portfolio`, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "portfolio-reconciler",
       "kind": "change",
       "needs": [
@@ -489,7 +489,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The new `portfolio` module computes positions, cash, average-cost profit and loss (long and short), fees and exposure per event source from `order_filled`, `order_fee` and `trade` events, and returns immutable snapshots. It is tested with a fake stream; with the real data engine, fills are logged and ignored until the schema gains `currency`.",
       "why": "",
       "question": ""
     },
