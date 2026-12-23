@@ -1,5 +1,5 @@
 {
-  "spent_usd": 35.2608,
+  "spent_usd": 37.0074,
   "tasks": [
     {
       "id": "M1",
@@ -142,7 +142,7 @@
         "A lost connection, bad data, a rejected order and a restart are each tested.",
         "The documentation in `docs/` matches the code."
       ],
-      "status": "new",
+      "status": "waiting",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -784,6 +784,110 @@
       "papers": [],
       "decision": "",
       "summary": "`journal.explain(path, order_id)` now returns, in recorded order, what explains an order from a checked journal: the chain of causes, the request, the decision with its reason, and the results with fees, as immutable records with a readable text. `docs/journal.md` shows it in a tested example and sums up milestone M6, and the tests also cover a multi-step cause chain, an unsent order and a provider-rejected order.",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M7.1",
+      "title": "Add an example plugin in plugins/",
+      "detail": "The project ships adapters in `adapters/` but no plugin: every `Plugin` lives in a test or a doc example, so there is nothing for plugin contract tests to run against. Create the package `plugins/` (already a known module in `scripts/project_manifest.py`) with one small example plugin that follows the existing contract in `core/`. Model it on `Buyer` in `test/test_kernel_parity.py`: in `start` it reads `sink`, `stream` and `clock` from the `data` module through its `Context` and subscribes; when a `trade` meets a simple fixed rule it submits an `order_requested` event under its own name, with the time from the `Clock` and an order id it never uses twice. Its settings (adapter name, symbol, quantity, price limit or similar) come through the constructor. It must import only the standard library, `core` and `plugins`, contact no provider and never ask for the mode. Do not change `core/` or `registry/`. Add `test/test_plugins.py`, add `plugins` to the folders searched by `OnePlaceTest` in `test/test_kernel_parity.py` and by the search for direct system time reads in `test/test_data.py` if that one lists folders, and refresh the manifest with `python3 scripts/project_manifest.py`.",
+      "done_when": [
+        "`plugins/` exports one `Plugin` subclass that is created through a `Registry` under `Kind.PLUGIN` in the tests.",
+        "A test runs it with the real data engine, the execution engine and `ExampleAdapter`, and a matching trade leads to a filled order while a trade that does not match leads to none.",
+        "A test replays the recording of that run and gets the same events and orders, with no order placed twice.",
+        "A test shows that `plugins/` imports only the standard library, `core` and itself, and the tests for the mode and for system time reads cover `plugins/`.",
+        "`.project-manifest.json` lists `plugins`, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "done",
+      "owner": "plugin-specialist",
+      "kind": "change",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "The project now has a `plugins/` package with an example plugin, `LimitBuyer`, that requests a buy order when a trade from its adapter for its symbol is at or below a price limit. Contract tests run it live and in replay with the real engines and `ExampleAdapter`, and the import, mode and system-time tests cover `plugins/`. `python3 -m agent_loop check` passes with 266 tests.",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M7.2",
+      "title": "Run every implementation against shared contract tests",
+      "detail": "`test/test_core.py` only checks that the interfaces in `core/contract.py` can't be instantiated incompletely and that values are immutable. What the docstrings promise is tested piecemeal per subsystem, and `StandIn` is tested only with a fake context. Add reusable contract test cases, for example in `test/contracts.py`, with one set of behaviour checks for each interface: `Context`, `Module`, `Adapter`, `Plugin`, `EventSink`, `EventStream`, `Clock` and `OrderSink`. Take the promises from the docstrings in `core/contract.py` and the package docstring in `core/__init__.py`. Then run them in `test/test_contracts.py` against the real implementations: the kernel's context, `DataEngine` (live and replaying where the promise differs), `ExecutionEngine`, `Portfolio`, `ExampleAdapter`, `StandIn` and the example plugin in `plugins/`. Examples of promises: a module's name never changes, and it publishes only under that name; an adapter or plugin submits only canonical events with its own name as `source`; a plugin submits only order requests; an `OrderSink` reports results only as events that name the order's id, and a stand-in submits nothing; `submit` refuses invalid fields with `ValueError` and uses no sequence number; subscribers receive events one at a time in order; the clock stands still during a delivery and never goes backwards. Don't repeat detailed cases that `test/test_data.py` and `test/test_execution.py` already hold. If an implementation breaks a promise, fix the implementation, not the contract: `core/` and `registry/` stay unchanged.",
+      "done_when": [
+        "Every abstract class exported by `core` has a set of behaviour checks, and a test fails when an interface is added to `core` without one.",
+        "Every concrete `Adapter` in `adapters/` and every concrete `Plugin` in `plugins/` runs against the checks for its interfaces, and a test fails when one is added there without being run.",
+        "The kernel's context, `DataEngine`, `ExecutionEngine` and `Portfolio` run against the checks for each interface they implement.",
+        "A test shows that the checks reject deliberately broken implementations, such as an adapter that submits under another name and a plugin that submits a trade.",
+        "`core/` and `registry/` are unchanged, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "qa-regression",
+      "kind": "change",
+      "needs": [
+        "M7.1"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M7.3",
+      "title": "Test the four failure paths end to end",
+      "detail": "Add `test/test_failures.py`, which runs the whole program through `Runtime` in `kernel/runtime.py` with `DataEngine`, `ExecutionEngine`, `Portfolio`, `ExampleAdapter` and a `JournalWriter`, and covers four failures. Existing tests cover parts of this: an error at the hand-over and bad raw messages per adapter method, and crashes simulated by an exception in `test/test_journal_recovery.py`. What is missing: (1) Lost connection: `ExampleAdapter` in `adapters/example.py` is never tested with a source of trades, a source of statements, or a stream of order replies that raises `ConnectionError` partway. Show what was delivered before the loss, that an order accepted before it stays open and is sent only once, that a failed statement submits nothing and can be fetched again, and that the next statement reports a fill missed during the loss as a difference. Watch for `feed()` on a generator: a generator that raised is finished, so a second `feed()` silently returns; make sure the behaviour is deliberate and described in the docstring of `feed`. (2) Bad data: a malformed trade, reply and statement in one run leave the later good ones and the portfolio correct. (3) Rejected order: one refused by a risk check, one rejected by the provider, and one rejected after a partial fill, whose fill stays in the portfolio. (4) Restart: a child process runs live with a journal file and is killed with SIGKILL during the hand-over of an order; a new process reads the journal, replays it with stand-ins, and shows the approved order as open without contacting the provider. Continuing live trading in the same journal is a documented limit in `docs/journal.md`, so do not add it. Fix a defect that these tests reveal inside its own subsystem, without changing `core/`.",
+      "done_when": [
+        "Tests raise `ConnectionError` partway through the trades, the order replies and the statement, and check the events, the order state and that the order was sent once.",
+        "A test shows that a fill missed during a lost connection appears as a difference in the next reconciliation report.",
+        "A test feeds a malformed trade, reply and statement in one run, and the later good data gives the expected orders and portfolio.",
+        "Tests cover an order refused by a risk check, one rejected by the provider, and one rejected after a partial fill whose position and cash stay.",
+        "A test kills a real child process with SIGKILL during a hand-over, and a new process rebuilds the state from the journal file with the order open and no call to the provider.",
+        "`core/` is unchanged, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "qa-regression",
+      "kind": "change",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M7.4",
+      "title": "Match the docs to the code and test that they do",
+      "detail": "Bring `docs/` and `README.md` in line with the code after the example plugin in `plugins/`, the shared contract tests in `test/test_contracts.py` and the failure tests in `test/test_failures.py`. Known gaps: `docs/kernel.md` ends with \"no plugins yet\"; `README.md` lists neither the subsystem folders (`core/`, `kernel/`, `registry/`, `data/`, `execution/`, `portfolio/`, `journal/`, `adapters/`, `plugins/`) nor their documents; no document describes the example plugin, how a new adapter or plugin is added to the contract tests, or what happens on a lost connection, bad data, a rejected order and a restart. Add one document for that, such as `docs/quality.md`, with a short M7 summary and the known limits of a first release: no adapters for real providers, and no continuing of a live run after a restart. Read each of `docs/kernel.md`, `docs/data-engine.md`, `docs/execution-engine.md`, `docs/portfolio.md`, `docs/journal.md` and `docs/runtime-parity.md` against its code and correct what differs. The examples in `docs/kernel.md` and `docs/data-engine.md`, the schema table and the kernel's lifecycle table are not tested today, so add `test/test_docs.py` for them. Keep the existing doc tests in the other test files. `docs/fde/` is generated, and `docs/agent-loop.md` describes the loop, so leave both alone.",
+      "done_when": [
+        "A test runs the Python examples in `docs/kernel.md` and `docs/data-engine.md`.",
+        "A test compares the event table in `docs/data-engine.md` with `SCHEMAS` in `data/schema.py`, fields and types included, and the lifecycle table in `docs/kernel.md` with the kernel's allowed steps.",
+        "A test shows that every relative link in `README.md` and in the hand-written files directly in `docs/` leads to an existing file.",
+        "`README.md` lists every subsystem folder and links its document, and no document says that there are no plugins.",
+        "A document describes the example plugin, how to add an adapter or plugin to the contract tests, the behaviour in each of the four failures with the test that covers it, and the known limits of a first release.",
+        "`python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "docs-maintainer",
+      "kind": "change",
+      "needs": [
+        "M7.1",
+        "M7.2",
+        "M7.3"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
       "why": "",
       "question": ""
     }

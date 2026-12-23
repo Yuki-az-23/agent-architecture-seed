@@ -571,7 +571,7 @@ class SystemTimeTests(unittest.TestCase):
 
     def test_only_the_default_live_source_reads_the_system_time(self):
         found = []
-        for folder in ("core", "kernel", "registry", "execution", "portfolio", "adapters", "data"):
+        for folder in ("core", "kernel", "registry", "execution", "portfolio", "adapters", "plugins", "data"):
             for path in (DATA.parent / folder).rglob("*.py"):
                 source = path.read_text(encoding="utf-8")
                 for number in system_time_reads(source):

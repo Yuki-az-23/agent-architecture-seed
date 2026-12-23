@@ -255,7 +255,7 @@ class ParityTest(unittest.TestCase):
 class OnePlaceTest(unittest.TestCase):
     def test_only_the_start_up_file_refers_to_the_mode(self):
         found = set()
-        for folder in ("core", "registry", "data", "execution", "portfolio", "journal", "adapters", "kernel"):
+        for folder in ("core", "registry", "data", "execution", "portfolio", "journal", "adapters", "plugins", "kernel"):
             files = list((ROOT / folder).rglob("*.py"))
             self.assertTrue(files, folder)
             # Without an import of the kernel, a module can't reach the mode under another name either.
