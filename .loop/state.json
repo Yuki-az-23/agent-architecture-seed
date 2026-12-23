@@ -1,5 +1,5 @@
 {
-  "spent_usd": 25.7032,
+  "spent_usd": 27.499,
   "tasks": [
     {
       "id": "M1",
@@ -665,7 +665,7 @@
         "A test confirms that `kernel/` imports only the standard library, `core` and `registry`.",
         "A test runs the example in `docs/runtime-parity.md`, which matches the code and summarizes M5, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "kernel-engineer",
       "kind": "change",
       "needs": [
@@ -678,7 +678,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "`Runtime` in `kernel/runtime.py` builds and runs the whole program live or from a recording, and is the only place that knows the `Mode`; `StandIn` in `adapters/` replaces each real adapter in a replay. The parity test runs one start-up definition in both modes and gets equal events, times, orders, fills, portfolio snapshots and reconciliation reports, without the replay reaching the provider or the live clock. `docs/runtime-parity.md` explains how to start each mode and summarizes M5.",
       "why": "",
       "question": ""
     }

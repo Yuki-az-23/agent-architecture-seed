@@ -22,6 +22,8 @@ Modules are then added to the kernel before the start:
 
 The kernel refuses a second module with the same `Module.name` with `DuplicateModuleError`, because shared state is kept per module name. This also applies to an adapter and a plugin that share a name.
 
+To run the whole program, live or from a recording, let `Runtime` in `kernel/runtime.py` build the kernel (see [runtime-parity.md](runtime-parity.md)).
+
 ## Example
 
 ```python
