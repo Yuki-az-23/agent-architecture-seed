@@ -1,5 +1,5 @@
 {
-  "spent_usd": 17.5902,
+  "spent_usd": 17.9651,
   "tasks": [
     {
       "id": "M1",
@@ -77,7 +77,7 @@
         "Reconciliation reports every difference between local and provider state.",
         "Profit and loss is tested with worked examples."
       ],
-      "status": "waiting",
+      "status": "done",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -86,7 +86,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The portfolio computes positions, balances, exposure and profit and loss from recorded fills and fees (prices only value positions), and a replay test rebuilds equal state. It reports every exact difference in each complete provider snapshot and lists the figures it could not compare. Worked examples cover long, short, zero-crossing and fee cases, and `python3 -m agent_loop check` passes with 189 tests; running `scripts/validate_project.py` separately was not permitted.",
       "why": "",
       "question": ""
     },
