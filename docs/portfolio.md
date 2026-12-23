@@ -106,8 +106,6 @@ for module in (DataEngine(), execution, portfolio, adapter):
 kernel.start()
 
 execution.place("example", OrderRequest("order-1", "ABC", Side.BUY, Decimal("10")))
-while execution.handle_next():
-    pass
 adapter.fetch_statement()
 
 assert portfolio.snapshot("example").cash["USD"] == Decimal("798")

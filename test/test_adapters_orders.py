@@ -58,20 +58,18 @@ class Run:
 
     def handle(self, order=ORDER):
         self.execution.place("example", order)
-        self.execution.handle_next()
         return self.execution.order(order.id)
 
     def events(self):
-        return [(event.type, event.source, event.time, dict(event.data)) for event in self.subscriber.received]
+        """What the adapter submitted, so without the requests."""
+        return [(event.type, event.source, event.time, dict(event.data))
+                for event in self.subscriber.received if event.type != "order_requested"]
 
 
 class OrderPathTests(unittest.TestCase):
-    def test_a_queued_command_is_filled_in_one_fill(self):
+    def test_a_requested_order_is_filled_in_one_fill(self):
         run = Run(self, [ACK, FILL])
-        run.execution.place("example", ORDER)
-        self.assertEqual(run.sent, [])
-        run.execution.handle_next()
-        status = run.execution.order("order-1")
+        status = run.handle()
         self.assertEqual((status.state, status.filled, status.remaining), (OrderState.FILLED, 10, 0))
         self.assertEqual(run.sent, [{"ref": "order-1", "tkr": "ABC", "dir": "B", "vol": "10", "lim": "10.50"}])
         fill = {"order_id": "order-1", "fill_id": "f1", "symbol": "ABC", "side": "buy",

@@ -26,6 +26,15 @@ SCHEMAS: Mapping[str, Mapping[str, type]] = MappingProxyType({
         "ask_price": Decimal,
         "ask_quantity": Decimal,
     }),
+    # A request to place an order: the adapter's name and the fields of a `core.OrderRequest`.
+    "order_requested": MappingProxyType({
+        "adapter": str,
+        "order_id": str,
+        "symbol": str,
+        "side": str,  # the value of a `core.Side`
+        "quantity": Decimal,
+        "limit_price": Decimal,  # left out when any price is allowed
+    }),
     # The results of an order. `order_id` is the `id` of its `core.OrderRequest`.
     "order_accepted": MappingProxyType({
         "order_id": str,
@@ -80,6 +89,9 @@ SCHEMAS: Mapping[str, Mapping[str, type]] = MappingProxyType({
     }),
 })
 
+# The (type, field) pairs that may be left out. Every other field is required.
+OPTIONAL = frozenset({("order_requested", "limit_price")})
+
 
 class SchemaError(ValueError):
     """An event was refused. `event_type` and `field` say what was wrong."""
@@ -111,7 +123,7 @@ def validate(
         raise SchemaError(event_type, "data", "must be a mapping")
     fields, data = SCHEMAS[event_type], dict(data)
     for name in fields:
-        if name not in data:
+        if name not in data and (event_type, name) not in OPTIONAL:
             raise SchemaError(event_type, name, "is missing")
     for name, value in data.items():
         if name not in fields:

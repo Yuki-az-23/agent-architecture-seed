@@ -1,4 +1,5 @@
 import ast
+import io
 import sys
 import unittest
 from datetime import datetime, timezone
@@ -194,11 +195,18 @@ def request(id="a", quantity="10"):
     return OrderRequest(id, "ABC", Side.BUY, Decimal(quantity))
 
 
+TIME = datetime(2026, 5, 1, 12, tzinfo=timezone.utc)
+TRADE = {"symbol": "ABC", "price": Decimal("1"), "quantity": Decimal("1")}
+REQUEST = {"adapter": "fake", "order_id": "a", "symbol": "ABC", "side": "buy", "quantity": Decimal("10")}
+
+
 class EngineTests(unittest.TestCase):
-    def run_engine(self, *checks):
+    def run_engine(self, *checks, data=None):
+        """Start a new engine and a fake adapter. `self.data` is the data engine they run with."""
         engine, adapter = ExecutionEngine(checks), FakeAdapter()
+        self.data = data or DataEngine()
         kernel = Kernel(Registry())
-        for module in (DataEngine(), engine, adapter):
+        for module in (self.data, engine, adapter):
             kernel.add(module)
         kernel.start()
         self.addCleanup(kernel.stop)
@@ -207,7 +215,6 @@ class EngineTests(unittest.TestCase):
     def sent_order(self):
         engine, adapter = self.run_engine()
         engine.place("fake", request())
-        engine.handle_next()
         self.assert_order(engine, "a", S.SENT)
         return engine, adapter
 
@@ -215,17 +222,48 @@ class EngineTests(unittest.TestCase):
         order = engine.order(id)
         self.assertEqual((order.state, order.filled, order.rejection_reason), (state, Decimal(filled), reason))
 
-    def test_commands_are_handled_one_per_call_in_the_order_they_were_queued(self):
+    def test_requests_are_handled_during_their_events_and_results_come_afterwards(self):
         engine, adapter = self.run_engine()
-        requests = [request(id) for id in "cab"]
-        for each in requests:
-            engine.place("fake", each)
-        self.assertEqual(adapter.sent, [])
-        for count in (1, 2, 3):
-            self.assertTrue(engine.handle_next())
-            self.assertEqual(adapter.sent, requests[:count])
-        self.assertFalse(engine.handle_next())
-        self.assertEqual(adapter.sent, requests)
+        log = []
+
+        def during_send(order):
+            log.append(("send", order.id, engine.order(order.id).state))
+            adapter.accept(order.id)
+
+        def receive(event):  # after the engine
+            if event.type == "trade":
+                for id in "cab":
+                    engine.place("fake", request(id))
+                    with self.assertRaises(KeyError):  # only the event creates the order
+                        engine.order(id)
+                self.assertEqual(adapter.sent, [])
+            else:
+                id = event.data["order_id"]
+                log.append((event.type, id, engine.order(id).state))
+
+        adapter.during_send = during_send
+        self.data.subscribe(receive)
+        with self.assertNoLogs(level="WARNING"):
+            self.data.submit("trade", "fake", TIME, TRADE)
+        expected = []
+        for id in "cab":
+            expected += [("send", id, S.SENT), ("order_requested", id, S.SENT)]
+        self.assertEqual(log, expected + [("order_accepted", id, S.ACCEPTED) for id in "cab"])
+
+    def test_place_submits_every_field_with_the_time_of_the_clock(self):
+        engine, adapter = self.run_engine(data=DataEngine(live_time=lambda: TIME))
+        events = []
+        self.data.subscribe(events.append)
+        limited = OrderRequest("b", "XYZ", Side.SELL, Decimal("2"), Decimal("1.5"))
+        engine.place("fake", request())
+        engine.place("fake", limited)
+        self.assertEqual([(event.type, event.source, event.time) for event in events],
+                         [("order_requested", "execution", TIME)] * 2)
+        self.assertEqual([dict(event.data) for event in events], [REQUEST, {
+            "adapter": "fake", "order_id": "b", "symbol": "XYZ", "side": "sell",
+            "quantity": Decimal("2"), "limit_price": Decimal("1.5"),
+        }])
+        self.assertEqual(adapter.sent, [request(), limited])
 
     def test_a_refused_or_raising_risk_check_rejects_the_order_before_the_hand_over(self):
         def broken(order):
@@ -240,12 +278,11 @@ class EngineTests(unittest.TestCase):
             with self.subTest(reason=reason):
                 # The check that approves comes first, so every check must be asked.
                 engine, adapter = self.run_engine(lambda order: None, check)
-                engine.place("fake", request())
                 if check is broken:
                     with self.assertLogs("execution.engine", "ERROR"):
-                        engine.handle_next()
+                        engine.place("fake", request())
                 else:
-                    engine.handle_next()
+                    engine.place("fake", request())
                 self.assertIs(engine.order("a").state, S.REJECTED)
                 self.assertIn(reason, engine.order("a").rejection_reason)
                 self.assertEqual(adapter.sent, [])
@@ -253,38 +290,64 @@ class EngineTests(unittest.TestCase):
     def test_an_order_within_the_limits_is_sent(self):
         engine, adapter = self.run_engine(max_quantity(Decimal("10")), allowed_symbols({"ABC"}))
         engine.place("fake", request())
-        engine.handle_next()
         self.assertEqual(adapter.sent, [request()])
         self.assert_order(engine, "a", S.SENT)
 
-    def test_a_duplicate_id_or_invalid_quantity_is_refused_and_not_queued(self):
-        engine, adapter = self.run_engine()
-        engine.place("fake", request())
-        with self.assertRaisesRegex(ValueError, "'a' was used before"):
-            engine.place("fake", request(quantity="5"))
-        engine.handle_next()
-        with self.assertRaisesRegex(ValueError, "'a' was used before"):
-            engine.place("fake", request(quantity="5"))
-        with self.assertRaisesRegex(ValueError, "'b'"):
-            engine.place("fake", request("b", "0"))
-        self.assertFalse(engine.handle_next())
-        self.assertEqual(adapter.sent, [request()])
+    def test_place_refuses_invalid_input_and_submits_nothing(self):
+        engine, adapter = self.sent_order()
+        events = []
+        self.data.subscribe(events.append)
+        for invalid, problem in (
+            (request(quantity="5"), "'a' was used before"),
+            (request("b", "0"), "'b'"),
+            (OrderRequest("b", "ABC", "buy", Decimal("1")), "'b': the side"),
+            (OrderRequest("b", "ABC", Side.BUY, Decimal("1"), Decimal("NaN")), "limit_price"),
+        ):
+            with self.subTest(problem=problem), self.assertRaisesRegex(ValueError, problem):
+                engine.place("fake", invalid)
+        self.assertEqual((events, adapter.sent), ([], [request()]))
         self.assertEqual(engine.order("a").quantity, Decimal("10"))
+
+    def test_an_invalid_request_event_changes_nothing_and_does_not_stop_later_ones(self):
+        engine, adapter = self.sent_order()
+        before = engine.order("a")
+        for change in (
+            {"quantity": Decimal("5")},  # the id is used
+            {"order_id": "b", "side": "hold"},
+            {"order_id": "b", "quantity": Decimal("0")},
+            {"order_id": "b", "quantity": Decimal("-1")},
+        ):
+            with self.subTest(change=change):
+                with self.assertLogs(level="WARNING") as logs:
+                    self.data.submit("order_requested", "plugin", TIME, {**REQUEST, **change})
+                # The data engine would log a subscriber that raises.
+                self.assertEqual([log.name for log in logs.records], ["execution.engine"])
+                self.assertEqual((engine.order("a"), adapter.sent), (before, [request()]))
+                with self.assertRaises(KeyError):
+                    engine.order("b")
+        self.data.submit("order_requested", "plugin", TIME, {**REQUEST, "order_id": "b"})
+        self.assertEqual(adapter.sent, [request(), request("b")])
+        self.assert_order(engine, "b", S.SENT)
 
     def test_a_name_that_takes_no_orders_rejects_the_order(self):
         engine, _ = self.run_engine()
         for id, name in (("a", "missing"), ("b", "data")):
             engine.place(name, request(id))
-            engine.handle_next()
             self.assertIs(engine.order(id).state, S.REJECTED)
             self.assertIn(repr(name), engine.order(id).rejection_reason)
 
-    def test_a_command_stays_queued_while_the_engine_is_not_started(self):
-        engine = ExecutionEngine([])
-        engine.place("fake", request())
+    def test_an_engine_that_is_not_started_takes_no_orders(self):
         with self.assertRaisesRegex(RuntimeError, "not started"):
-            engine.handle_next()
-        self.assert_order(engine, "a", S.CREATED)
+            ExecutionEngine([]).place("fake", request())
+        engine, adapter = self.run_engine()
+        engine.stop()
+        with self.assertRaisesRegex(RuntimeError, "not started"):
+            engine.place("fake", request())
+        with self.assertLogs("execution.engine", "WARNING"):
+            self.data.submit("order_requested", "plugin", TIME, REQUEST)
+        self.assertEqual(adapter.sent, [])
+        with self.assertRaises(KeyError):
+            engine.order("a")
 
     def test_partial_fills_after_the_hand_over_fill_the_order(self):
         engine, adapter = self.sent_order()
@@ -313,14 +376,12 @@ class EngineTests(unittest.TestCase):
         adapter.during_send = during_send
         for id in "ab":
             engine.place("fake", request(id))
-            engine.handle_next()
         self.assert_order(engine, "a", S.FILLED, "10")
         self.assert_order(engine, "b", S.REJECTED, reason="no funds")
 
     def test_a_repeated_fill_id_counts_once_per_order(self):
         engine, adapter = self.sent_order()
         engine.place("fake", request("b"))
-        engine.handle_next()
         adapter.fill("a", "1", "4")
         adapter.fill("a", "1", "4")
         self.assert_order(engine, "a", S.PARTIALLY_FILLED, "4")
@@ -331,29 +392,29 @@ class EngineTests(unittest.TestCase):
         self.assert_order(engine, "a", S.FILLED, "10")
 
     def test_results_that_do_not_fit_are_logged_and_change_nothing(self):
-        engine, adapter = self.sent_order()
+        engine, adapter = self.run_engine(max_quantity(Decimal("10")))
+        engine.place("fake", request())
         adapter.accept("a")
-        engine.place("fake", request("queued"))
+        engine.place("fake", request("unsent", "11"))
+        self.assertEqual(adapter.sent, [request()])
         cases = {
             "unknown order": lambda: adapter.fill("x", "1", "4"),
             "second acceptance": lambda: adapter.accept("a"),
             "fill above the quantity": lambda: adapter.fill("a", "1", "11"),
-            "rejection of an unsent order": lambda: adapter.reject("queued"),
+            "rejection of an unsent order": lambda: adapter.reject("unsent"),
         }
         for case, report in cases.items():
             with self.subTest(case):
-                before = engine.order("a"), engine.order("queued")
+                before = engine.order("a"), engine.order("unsent")
                 with self.assertLogs(level="WARNING") as logs:
                     report()
                 # The data engine would log a subscriber that raises.
                 self.assertEqual([log.name for log in logs.records], ["execution.engine"])
-                self.assertEqual((engine.order("a"), engine.order("queued")), before)
+                self.assertEqual((engine.order("a"), engine.order("unsent")), before)
                 with self.assertRaises(KeyError):
                     engine.order("x")
         adapter.fill("a", "1", "10")  # the refused fill did not use up its id
         self.assert_order(engine, "a", S.FILLED, "10")
-        engine.handle_next()
-        self.assert_order(engine, "queued", S.SENT)
 
     def test_an_error_during_the_hand_over_leaves_the_order_open_and_is_not_retried(self):
         # A `KeyError` here must not be taken for a name that takes no orders.
@@ -366,13 +427,10 @@ class EngineTests(unittest.TestCase):
                         raise error
 
                 adapter.during_send = during_send
-                engine.place("fake", request("a"))
-                engine.place("fake", request("b"))
                 with self.assertLogs("execution.engine", "ERROR"):
-                    self.assertTrue(engine.handle_next())
+                    engine.place("fake", request("a"))
                 self.assert_order(engine, "a", S.SENT)
-                self.assertTrue(engine.handle_next())
-                self.assertFalse(engine.handle_next())
+                engine.place("fake", request("b"))
                 self.assertEqual([order.id for order in adapter.sent], ["a", "b"])
                 adapter.fill("a", "1", "10")
                 self.assert_order(engine, "a", S.FILLED, "10")
@@ -384,6 +442,60 @@ class EngineTests(unittest.TestCase):
             order.state = S.FILLED
         adapter.accept("a")
         self.assertIs(order.state, S.SENT)
+
+    def test_a_replay_rebuilds_the_orders_with_an_adapter_that_submits_nothing(self):
+        def during_send(order):
+            if order.id == "rejected":
+                return adapter.reject(order.id)
+            adapter.accept(order.id)
+            adapter.fill(order.id, "1", "4")
+            if order.id == "filled":
+                adapter.fill(order.id, "2", "6")
+
+        record, check = io.StringIO(), max_quantity(Decimal("10"))
+        live, adapter = self.run_engine(check, data=DataEngine(record))
+        adapter.during_send = during_send
+        for id in ("filled", "partly", "rejected"):
+            live.place("fake", request(id))
+        live.place("fake", request("refused", "11"))
+        self.assert_order(live, "filled", S.FILLED, "10")
+        self.assert_order(live, "partly", S.PARTIALLY_FILLED, "4")
+        self.assert_order(live, "rejected", S.REJECTED, reason="no funds")
+        self.assertIn("above the maximum", live.order("refused").rejection_reason)
+
+        rebuilt, stand_in = self.run_engine(check, data=DataEngine(replaying=True))
+        with self.assertNoLogs(level="WARNING"):
+            self.data.replay(io.StringIO(record.getvalue()))
+        for id in ("filled", "partly", "rejected", "refused"):
+            self.assertEqual(rebuilt.order(id), live.order(id))
+        self.assertEqual(stand_in.sent, adapter.sent)
+        self.assertEqual([order.id for order in stand_in.sent], ["filled", "partly", "rejected"])
+
+    def test_a_subscriber_that_places_an_order_creates_it_once_live_and_once_in_the_replay(self):
+        def run(data, feed):
+            engine, adapter = self.run_engine(data=data)
+            placed, requested = [], []
+
+            def receive(event):
+                if event.type == "trade":
+                    engine.place("fake", request())
+                    placed.append(event.sequence)
+                elif event.type == "order_requested":
+                    requested.append(event)
+
+            data.subscribe(receive)
+            with self.assertNoLogs(level="WARNING"):  # a second request would be logged
+                feed(data)
+            self.assertEqual(placed, [1])
+            self.assertEqual(adapter.sent, [request()])
+            self.assert_order(engine, "a", S.SENT)
+            return requested
+
+        record = io.StringIO()
+        live = run(DataEngine(record), lambda data: data.submit("trade", "fake", TIME, TRADE))
+        replayed = run(DataEngine(replaying=True), lambda data: data.replay(io.StringIO(record.getvalue())))
+        self.assertEqual([event.sequence for event in live], [2])
+        self.assertEqual(replayed, live)
 
 
 class ImportTests(unittest.TestCase):

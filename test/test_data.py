@@ -24,6 +24,14 @@ QUOTE = {
     "ask_price": Decimal("1.2"),
     "ask_quantity": Decimal("1E+3"),
 }
+REQUEST = {
+    "adapter": "example",
+    "order_id": "o",
+    "symbol": "ABC",
+    "side": "buy",
+    "quantity": Decimal("3.00"),
+    "limit_price": Decimal("1.10"),
+}
 
 
 def submit(engine, type="trade", source="feed", time=TIME, data=TRADE):
@@ -56,6 +64,7 @@ class SchemaTests(unittest.TestCase):
             {
                 "trade": {name: type(value) for name, value in TRADE.items()},
                 "quote": {name: type(value) for name, value in QUOTE.items()},
+                "order_requested": {name: type(value) for name, value in REQUEST.items()},
                 "order_accepted": {"order_id": str},
                 "order_filled": {
                     "order_id": str,
@@ -131,6 +140,18 @@ class SchemaTests(unittest.TestCase):
                     with self.assertRaises(SchemaError) as caught:
                         submit(engine, kind, data={k: v for k, v in data.items() if k != field})
                     self.assertEqual(caught.exception.field, field)
+        self.assertEqual(received, [])
+
+    def test_an_order_request_may_leave_out_only_its_limit_price(self):
+        engine = DataEngine()
+        received = subscribed(engine)
+        cases = [({k: v for k, v in REQUEST.items() if k != field}, field) for field in REQUEST if field != "limit_price"]
+        cases += [({**REQUEST, "limit_price": value}, "limit_price") for value in (None, "1.10", Decimal("NaN"))]
+        for data, field in cases:
+            with self.subTest(data=data):
+                with self.assertRaises(SchemaError) as caught:
+                    submit(engine, "order_requested", data=data)
+                self.assertEqual(caught.exception.field, field)
         self.assertEqual(received, [])
 
 
@@ -253,6 +274,18 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(rerecord, record)
         submit(engine)
         self.assertEqual([event.sequence for event in second[4:]], [5, 6])
+
+    def test_order_requests_with_and_without_a_limit_price_survive_a_replay(self):
+        without = {name: value for name, value in REQUEST.items() if name != "limit_price"}
+        record = io.StringIO()
+        live, replay = DataEngine(record), DataEngine(replaying=True)
+        first, second = subscribed(live), subscribed(replay)
+        for data in (REQUEST, without):
+            submit(live, "order_requested", data=data)
+        replay.replay(io.StringIO(record.getvalue()))
+        self.assertEqual([dict(event.data) for event in second], [REQUEST, without])
+        self.assertEqual(second, first)
+        self.assertEqual(exact(second), exact(first))
 
     def assert_refused(self, lines, number, problem):
         engine = DataEngine()

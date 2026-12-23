@@ -1,13 +1,13 @@
 # Data engine
 
-The data engine in `data/` turns what adapters submit into events, and delivers them to all subscribers in one order. It can record them and replay the recording.
+The data engine in `data/` turns what modules submit into events, and delivers them to all subscribers in one order. It can record them and replay the recording.
 
 ## Contract
 
 The interfaces live in `core/`:
 
 - An `Event` is something that happened, in canonical form. It can't be changed.
-- An `EventSink` is where adapters submit: `submit(type, source, time, data)`.
+- An `EventSink` is where modules submit: `submit(type, source, time, data)`.
 - An `EventStream` is where modules subscribe: `subscribe(receive)`.
 - A `Clock` is where modules read the present time: `now()`.
 
@@ -21,7 +21,7 @@ Every event has these attributes:
 | --- | --- |
 | `type` | Which canonical event it is. It decides the fields in `data`. |
 | `source` | The name of the module that submitted it, a non-empty `str`. |
-| `time` | When it happened according to the provider, a `datetime` with a time zone. It need not increase. |
+| `time` | When it happened, a `datetime` with a time zone. The provider tells it, or for an `order_requested` its submitter. It need not increase. |
 | `sequence` | Its place in the one order. The engine sets it: the first is 1, and each is one more than the one before. |
 | `data` | The canonical fields, read-only. |
 
@@ -31,6 +31,7 @@ Every event has these attributes:
 | --- | --- |
 | `trade` | `symbol` (`str`), `price`, `quantity` (`Decimal`) |
 | `quote` | `symbol` (`str`), `bid_price`, `bid_quantity`, `ask_price`, `ask_quantity` (`Decimal`) |
+| `order_requested` | `adapter`, `order_id`, `symbol`, `side` (`str`), `quantity`, `limit_price` (`Decimal`) |
 | `order_accepted` | `order_id` (`str`) |
 | `order_filled` | `order_id`, `fill_id`, `symbol`, `side` (`str`), `price`, `quantity` (`Decimal`), `currency` (`str`) |
 | `order_fee` | `order_id`, `fill_id`, `fee_id` (`str`), `amount` (`Decimal`), `currency` (`str`) |
@@ -41,9 +42,11 @@ Every event has these attributes:
 | `account_pnl` | `snapshot_id`, `currency` (`str`), `realized`, `unrealized` (`Decimal`) |
 | `account_snapshot` | `snapshot_id` (`str`), `figures` (`Decimal`) |
 
-All fields of a type are required, no others are allowed, each must have exactly the listed type, and a `Decimal` must be finite. The time zone of `time` is kept as its fixed UTC offset.
+All fields of a type are required, except that `limit_price` may be left out (`OPTIONAL` in `data/schema.py`). No others are allowed, each must have exactly the listed type, and a `Decimal` must be finite. The time zone of `time` is kept as its fixed UTC offset.
 
-The `order_` types are the results of an order, which an adapter submits. `order_id` is the `id` of the `OrderRequest`. In a fill, `side` is `buy` or `sell`, `quantity` is that of this fill alone, and `fill_id` stays the same when the fill is reported again. The schema checks only that `side` is a `str`. `currency` is that of the price. An `order_fee` names its fill by `order_id` and `fill_id`; a positive `amount` is paid, a negative one is a rebate.
+An `order_requested` asks the execution engine to place an order with the adapter named `adapter`, and any module may submit it (see [execution-engine.md](execution-engine.md)). Its other fields are those of the `OrderRequest`. Without a `limit_price`, any price is allowed.
+
+The other `order_` types are the results of an order, which an adapter submits. `order_id` is the `id` of the `OrderRequest`. In a fill, `side` is `buy` or `sell`, `quantity` is that of this fill alone, and `fill_id` stays the same when the fill is reported again. The schema checks only that `side` is a `str`. `currency` is that of the price. An `order_fee` names its fill by `order_id` and `fill_id`; a positive `amount` is paid, a negative one is a rebate.
 
 The `account_` types are a provider's own figures, which only serve as a check. The events of one snapshot share `snapshot_id`, and `account_snapshot` closes it with the number of `figures` before it. The `core` package docstring says when a snapshot is complete and how to compare it.
 
@@ -114,7 +117,7 @@ The adapter is created with `Registry.create` and added with `add`, not `add_reg
 `replay(recording)` delivers the recorded events in the same way as the first time, with their recorded numbers and times, so subscribers receive equal events. To replay a whole recording:
 
 1. Create a new engine with `DataEngine(replaying=True)`, because the recording must continue the engine's sequence.
-2. Start a kernel with the engine and the subscribers, without the adapters.
+2. Start a kernel with the engine and the subscribers, without the real adapters. With an execution engine, add a stand-in under the name of each adapter that took orders: it publishes `orders`, and its `send` does nothing.
 3. Call `replay` on the engine.
 
 The recording already holds what subscribers submitted in the first run. During a replay their submissions are checked and then dropped, so a subscriber can't add new events to it. An engine made with `replaying=True` drops every submission, also before and after `replay`.

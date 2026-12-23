@@ -171,8 +171,6 @@ class EndToEndTest(unittest.TestCase):
         running(self, DataEngine(record), execution, portfolio, adapter)
         for order in ORDERS:
             execution.place("example", order)
-        while execution.handle_next():
-            pass
         adapter.feed()
         with self.assertLogs(LOG, "WARNING"):
             adapter.fetch_statement()

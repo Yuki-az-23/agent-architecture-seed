@@ -1,5 +1,5 @@
 {
-  "spent_usd": 23.5243,
+  "spent_usd": 25.7032,
   "tasks": [
     {
       "id": "M1",
@@ -609,7 +609,7 @@
         "Tests show that a request event with a used id or invalid values changes nothing and does not stop later events.",
         "The examples in `docs/execution-engine.md` and `docs/portfolio.md` run, both docs match the code, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "execution-engineer",
       "kind": "change",
       "needs": [
@@ -621,7 +621,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "A request to place an order is now a recorded `order_requested` event, with an optional `limit_price`. The execution engine creates, risk-checks and sends the order while that event is delivered, so replaying a recording with stand-in adapters rebuilds the orders and sends nothing to a provider. `place` now only checks its input and submits the event, and `handle_next` and the command queue are gone.",
       "why": "",
       "question": ""
     },
