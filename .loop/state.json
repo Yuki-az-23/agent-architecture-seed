@@ -1,5 +1,5 @@
 {
-  "spent_usd": 33.5626,
+  "spent_usd": 34.9487,
   "tasks": [
     {
       "id": "M1",
@@ -771,19 +771,19 @@
         "The query only reads the journal, and `journal/` imports none of `data`, `execution` and `kernel`.",
         "`docs/journal.md` has an example of the query that a test runs, and a summary of milestone M6."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "journal-auditor",
       "kind": "change",
       "needs": [
         "M6.1",
         "M6.3"
       ],
-      "tries": 0,
+      "tries": 1,
       "error": "",
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "`journal.explain(path, order_id)` now returns, in recorded order, what explains an order from a checked journal: the chain of causes, the request, the decision with its reason, and the results with fees, as immutable records with a readable text. `docs/journal.md` shows it in a tested example and sums up milestone M6, and the tests also cover a multi-step cause chain, an unsent order and a provider-rejected order.",
       "why": "",
       "question": ""
     }
