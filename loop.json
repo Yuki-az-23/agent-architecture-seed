@@ -32,7 +32,7 @@
       "id": "M4-portfolio-reconciliation",
       "goal": "A portfolio layer in `portfolio/` keeps positions, balances, exposure and profit and loss, and compares them with the provider's own figures.",
       "done_when": [
-        "Positions and balances are computed from fills alone, so they can be rebuilt at any time.",
+        "Positions and balances are computed from the recorded fills and fees alone, so they can be rebuilt at any time.",
         "Reconciliation reports every difference between local and provider state.",
         "Profit and loss is tested with worked examples."
       ]
