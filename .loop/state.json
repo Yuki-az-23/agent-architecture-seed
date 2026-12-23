@@ -1,5 +1,5 @@
 {
-  "spent_usd": 12.1519,
+  "spent_usd": 13.8712,
   "tasks": [
     {
       "id": "M1",
@@ -77,7 +77,7 @@
         "Reconciliation reports every difference between local and provider state.",
         "Profit and loss is tested with worked examples."
       ],
-      "status": "new",
+      "status": "waiting",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -415,6 +415,138 @@
       "papers": [],
       "decision": "",
       "summary": "The example adapter now takes orders when given a scripted provider, and turns its accepted, filled and rejected replies into result events; end-to-end tests run it from the registry with the real kernel, data engine and execution engine. `docs/execution-engine.md` documents the execution engine, and a test runs its start-up example and checks its table of moves against `execution/`. `python3 -m agent_loop check` passes with 158 tests.",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M4.1",
+      "title": "Decide how fills report fees and currency",
+      "detail": "Milestone M4, subsystem core. The canonical `order_filled` event has `order_id`, `fill_id`, `symbol`, `side`, `price` and `quantity`, but no fee and no currency. Cash balances and profit and loss can't be computed from fills alone without them, and the lesson from M3.3 says M4 must settle this. Settle it and write the rule into `core/` only: the docstring of `OrderSink.send` in `core/contract.py`, which today says a fill carries all that computing a position needs, and the package docstring in `core/__init__.py`. Later steps change the schema, adapter and portfolio.\n\nDecision to settle: how does a fill tell what it cost and in which currency?\n\nA (recommended): every fill carries the currency of its price and its own fee in that same currency. A positive fee is paid, a negative one is a rebate, and zero means none. For: one event gives the whole cash effect, so balances rebuild from fills alone. Against: a fee charged in another currency can't be expressed.\nB: like A, with a separate fee currency. For: covers fees in any currency. Against: net profit and loss then needs exchange rates.\nC: fees arrive as separate events. For: suits providers that bill later. Against: balances no longer come from fills alone, which contradicts the milestone.\n\nAlso state that a symbol at one provider always settles in one currency, that a fee reported again with the same fill id counts once, and that an adapter must not guess a fee it does not know. Deposits, withdrawals, funding and currency conversion are outside this milestone.",
+      "done_when": [
+        "The docstring of `OrderSink.send` says which cost and currency information every fill carries, including the sign of a fee and what zero means.",
+        "The docstrings in `core/` say what an adapter must do when it does not know a fee or can't express it.",
+        "The docstrings state that a symbol at one provider settles in one currency, and that a fill reported again counts its fee once.",
+        "`core/` still imports only the standard library and itself and names no provider, and no existing method signature is changed.",
+        "`python3 -m agent_loop check` passes."
+      ],
+      "status": "blocked",
+      "owner": "core-architect",
+      "kind": "architecture",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "architecture",
+      "question": "When a trade fills, how should we record its fee?\nA: Fee in the same currency as the price. Simple: each fill shows its whole cost. But it can't record fees charged in another currency.\nB: Fee with its own currency. Handles those fees, and balances per currency stay exact. But a single profit figure then needs exchange rates.\nC: Fee sent separately, later. Suits late billing, but fills alone no longer give balances.\nI'd take B, not the recommended A: some crypto venues charge the fee in the asset you receive (Alpaca documents this). I found no research paper that settles this.\nWhat was found:\n- arXiv:2109.10958 Who are the arbitrageurs? Empirical evidence from Bitcoin traders in the Mt. Gox exchange platform: says nothing direct about it\n- arXiv:1407.1898 On Double-Entry Bookkeeping: The Mathematical Treatment: says nothing direct about it\n- The validator's view: Neither abstract states a finding about how a fill should report its fee and currency: one studies the profitability of arbitrage on Mt. Gox after transaction costs, and the other generalizes double-entry bookkeeping to multi-dimensional vectors, so applying either to this choice needs an added step and a person should decide.\n"
+    },
+    {
+      "id": "M4.2",
+      "title": "Decide how provider account figures arrive",
+      "detail": "Milestone M4, subsystem core. Nothing in `core/` lets a provider's own positions and balances reach another module, so there is nothing to reconcile against. Settle the path and add only the contract to `core/`: the rule in the package docstring of `core/__init__.py`, plus an interface or value type in `core/contract.py` if the decision needs one, with tests in `test/test_core.py`. No portfolio, schema or adapter code.\n\nDecision to settle: how do a provider's account figures reach the portfolio?\n\nA (recommended): the adapter submits them as canonical events through the existing `EventSink`. One snapshot is a group of flat events, one per figure, sharing a snapshot id, followed by a closing event that gives the number of figures. For: recorded and replayed like everything else, which M5 needs, and the recording already supports flat `str` and `Decimal` fields. Against: the receiver must collect the group.\nB: the adapter publishes an interface that the portfolio calls. For: simple to ask at any moment. Against: the answer is not recorded, so a replay can't reconcile.\nC: one event holding nested lists. For: a snapshot is one event. Against: schema and recording must learn nested values.\n\nThe contract must also settle these points. A complete snapshot lists every non-zero position and balance, so one that is absent means zero. Exposure and profit and loss are included only when the provider reports them, and their absence means unknown. The adapter submits all fills contained in the figures before the snapshot is complete, so that a fill in transit is not mistaken for a difference. The event's source names the account's provider.",
+      "done_when": [
+        "The docstrings in `core/` state the one path by which a provider's account figures reach other modules, and whether they are recorded and replayed.",
+        "The docstrings state how a receiver knows that a snapshot is complete, and what an absent position, balance, exposure or profit and loss figure means.",
+        "The docstrings state the order an adapter must keep between fills and the account figures that contain them.",
+        "Any type or interface added is exported from `core/__init__.py`, and `test/test_core.py` shows it is immutable or can't be instantiated incomplete.",
+        "Existing signatures in `core/` are unchanged, it names no provider, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "blocked",
+      "owner": "core-architect",
+      "kind": "architecture",
+      "needs": [],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "architecture",
+      "question": "How should a provider's positions and balances reach the portfolio?\nA: as recorded events, closed by a figure count. Replayable, but the receiver must assemble them.\nB: the portfolio asks the adapter. Simple, but unrecorded, so replay can't reconcile.\nC: one nested event. Arrives whole, but schema and recording must change.\nI would take A. The evidence is only by analogy. Also note: requiring contained fills first doesn't cover a newer fill, missing from the figures, arriving before the snapshot closes. The contract should say how that is handled.\nWhat was found:\n- 2611.06924 Replay Is a Family of Assertions: Fork-Safety in Event-Sourced Agent Runtimes: could not be checked\n- export.arxiv.org did not answer: The read operation timed out. Once it answers again, use `retry`, and the search starts over.\n- arXiv:2010.12597 DBLog: A Watermark Based Change-Data-Capture Framework: says nothing direct about it\n- arXiv:2609.08160 Generalized DBLog: A Verified Contract for Interleaving Copied Rows with a Change Log: says nothing direct about it\n- doi:10.14778/3476311.3476389 Watermarks in stream processing systems: semantics and comparative analysis of Apache Flink and Google cloud dataflow: says nothing direct about it\n- arXiv:2104.01146 An Empirical Characterization of Event Sourced Systems and Their Schema Evolution -- Lessons from Industry: says nothing direct about it\n- The validator's view: None of the abstracts compares recorded snapshot events with a queried interface or a nested event for bringing external account figures into a system: the two DBLog papers cover database change capture, the watermark paper covers event-time completeness, and the event-sourcing study reports general challenges, so each needs an added step of analogy to reach this decision.\n"
+    },
+    {
+      "id": "M4.3",
+      "title": "Build the portfolio accounting from fills",
+      "detail": "Milestone M4, subsystem portfolio. `portfolio/` does not exist. Create it with the accounting logic and a `core.Module` named `portfolio` that subscribes to the `stream` published by `data`, as `execution/engine.py` does. Follow the fee and currency rule in `core/`, and import only the standard library and `core`. Leave `core/` unchanged. Comparing with the provider is a later step.\n\nKeep state separately per event source, because each provider holds its own account. Positions and cash balances change only through `order_filled` events. A buy lowers cash by price times quantity plus fee, a sell raises it by price times quantity minus fee. Optional opening balances are fixed constructor values, zero by default. Count a fill once by source, order id and fill id. A fill with an unknown side, a quantity that is not positive, or a second currency for its symbol is logged and changes nothing, since a subscriber must not raise.\n\nUse average cost, and document it. A reducing fill realizes profit or loss, and a fill that crosses zero closes the old position and opens the rest at its own price. Support short positions. Report realized profit before fees, and fees separately. Use `Decimal`, never lose digits silently in quantities or cash, and keep the remaining total cost so that rounding of a partial cost never makes the totals disagree.\n\nValue positions at the latest `trade` price from the same source. Give exposure per symbol, and net and gross per currency. Without a price, exposure and unrealized profit are unknown (`None`), not zero. A lookup returns an immutable snapshot.\n\nAdd `test/test_portfolio.py`, with a small fake stream because the event schema gains fees in another step. Regenerate `.project-manifest.json` with `python3 scripts/project_manifest.py`.",
+      "done_when": [
+        "Only `order_filled` events change positions and balances, and a test shows that applying the same fills to a new portfolio gives an equal snapshot.",
+        "Worked examples with hand-calculated numbers in the tests cover adding to a position, partial and full closing, a short position, crossing zero, and fees.",
+        "A test shows that for each worked example the change in cash plus the position's market value equals realized plus unrealized profit minus fees.",
+        "Tests show that a repeated fill counts once, that an invalid fill changes nothing and does not stop later ones, and that two sources stay separate.",
+        "Tests show net and gross exposure for long and short positions, and `None` for exposure and unrealized profit without a price.",
+        "`portfolio/` imports only the standard library and `core`, the manifest lists `portfolio`, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "portfolio-reconciler",
+      "kind": "change",
+      "needs": [
+        "M4.1"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M4.4",
+      "title": "Add fees and account figures to events and adapter",
+      "detail": "Milestone M4, subsystems data and adapters. Carry out the two M4 decisions recorded in the docstrings of `core/`: what a fill says about fee and currency, and how a provider's account figures arrive. Leave `core/` unchanged.\n\nIn `data/schema.py`, extend `order_filled` and declare what the account figures need. If they travel as events, keep to flat `str` and `Decimal` fields, which the recording in `data/engine.py` supports. All fields are required, so update every place that builds a fill: `test/test_data.py`, `test/test_execution.py`, `test/test_adapters_orders.py` and the runnable example in `docs/execution-engine.md`, which a test executes. Update the tables in `docs/data-engine.md`.\n\nIn `adapters/example.py`, extend the invented provider's raw fill reply with fee and currency under its own short field names, and describe them in the module docstring. Let the provider also give a raw account statement with positions and balances, and optionally exposure and profit and loss. Add an explicit method that fetches one statement and passes it on, called by start-up code after the kernel has started, like `feed()`. No timer or thread. Translate the whole statement before passing on anything, so that a malformed one raises `AdapterError` and leaves no partial snapshot. Statements are scripted by the test and need no network. Raw field names stay inside `adapters/` and its tests. Orders and trades otherwise keep their behaviour.",
+      "done_when": [
+        "`order_filled` in `data/schema.py` carries the fee and currency information that `core/` describes, and a fill without it is refused by a test.",
+        "A test shows the example provider's raw fill arriving at a subscriber with the right fee and currency.",
+        "A test shows a raw account statement from the example provider arriving complete in canonical form, by the path that `core/` describes.",
+        "Tests show that a malformed fee or account statement raises `AdapterError`, and that nothing from that statement reaches a subscriber.",
+        "A test shows that recorded fills, and account figures if they are events, are equal after a replay.",
+        "The tables in `docs/data-engine.md` match `SCHEMAS`, the example in `docs/execution-engine.md` runs, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "adapter-specialist",
+      "kind": "change",
+      "needs": [
+        "M4.1",
+        "M4.2"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
+      "why": "",
+      "question": ""
+    },
+    {
+      "id": "M4.5",
+      "title": "Reconcile the portfolio with provider figures",
+      "detail": "Milestone M4, subsystem portfolio. Add reconciliation to `portfolio/`, which already computes positions, balances, exposure and profit and loss per event source from fills. The provider's account figures arrive by the path described in the docstrings of `core/`, and `ExampleAdapter` can supply them. `portfolio/` must not import `data/`, `adapters/` or `execution/`, and `core/` stays unchanged.\n\nOnce a provider snapshot is complete, compare it with the local state of the same source at that moment, and keep an immutable report that can be looked up by source. Each difference names the kind of figure, the symbol or currency, the local value and the provider's value. Check both directions: a position or balance known to only one side counts as zero on the other. Compare exactly, without a tolerance, so that nothing is hidden. Exposure and profit and loss are compared when both sides have a value, and otherwise listed as not compared. An incomplete snapshot is never compared as if it were complete, and is logged. Log differences as a warning. Reconciliation only reports: it never corrects the local state, which comes from fills alone.\n\nAdd end-to-end tests in `test/test_portfolio_reconciliation.py` with the real kernel, data engine, execution engine and the example adapter from the registry. Write `docs/portfolio.md` in the style of `docs/execution-engine.md`: accounting rules with one worked example, exposure, reconciliation, order of modules, errors, limits such as deposits appearing as differences, a runnable start-up example and an M4 summary. A test runs that example.",
+      "done_when": [
+        "Tests show a report without differences when both sides agree, and one entry with both values for each differing position, balance, exposure and profit and loss figure.",
+        "Tests show that a position or balance known only locally, or only to the provider, is reported.",
+        "Tests show that an incomplete snapshot yields no comparison, that figures one side lacks are listed as not compared, and that reconciling leaves the local state unchanged.",
+        "An end-to-end test takes orders through the example adapter to fills, reconciles with its account statement, and finds a deliberately wrong figure.",
+        "A test replays the recording of a run into a new kernel without the adapter and gets equal positions, balances and profit and loss.",
+        "`docs/portfolio.md` matches the code and summarizes M4, a test runs its start-up example, and `python3 -m agent_loop check` passes."
+      ],
+      "status": "ready",
+      "owner": "portfolio-reconciler",
+      "kind": "change",
+      "needs": [
+        "M4.2",
+        "M4.3",
+        "M4.4"
+      ],
+      "tries": 0,
+      "error": "",
+      "advice": [],
+      "papers": [],
+      "decision": "",
+      "summary": "",
       "why": "",
       "question": ""
     }
