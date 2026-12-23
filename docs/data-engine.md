@@ -49,7 +49,7 @@ Delivery is synchronous, one event at a time, in sequence order. Each event reac
 
 A subscriber receives only events whose delivery begins after it subscribed. It holds up the others while it runs, so it must return soon.
 
-`adapters/` holds one example, `ExampleAdapter`, the module `example`. Its provider is invented and sends trades only. It takes the raw messages from an iterable given to its constructor, so it needs no network. `adapters/example.py` describes their format.
+`adapters/` holds one example, `ExampleAdapter`, the module `example`. Its provider is invented and needs no network. The adapter takes the raw trades from an iterable given to its constructor. When a provider is also given, it takes orders and submits their results (see [execution-engine.md](execution-engine.md)). `adapters/example.py` describes the raw formats.
 
 ## Order of modules
 
@@ -89,7 +89,7 @@ The adapter is created with `Registry.create` and added with `add`, not `add_reg
 
 ## Errors
 
-- A raw message that `ExampleAdapter` can't translate raises `AdapterError` from `feed()`. It names the adapter and the problem, and nothing is submitted for that message. Messages before it have been delivered. Calling `feed()` again goes on with the message after it.
+- A raw trade that `ExampleAdapter` can't translate raises `AdapterError` from `feed()`. It names the adapter and the problem, and nothing is submitted for that message. Messages before it have been delivered. Calling `feed()` again goes on with the message after it.
 - `feed()` raises `RuntimeError` when the adapter is not started.
 - An unknown type or invalid fields make `submit` raise `SchemaError`, a `ValueError` with `event_type` and `field`. The event uses up no sequence number and reaches no subscriber.
 - When writing the recording fails, `submit` raises that error. The event is not delivered and its number stays unused.

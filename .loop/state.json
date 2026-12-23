@@ -1,5 +1,5 @@
 {
-  "spent_usd": 10.9772,
+  "spent_usd": 11.7975,
   "tasks": [
     {
       "id": "M1",
@@ -402,7 +402,7 @@
         "`docs/execution-engine.md` lists the same states and moves as the table in `execution/`, and its start-up example runs.",
         "`python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "adapter-specialist",
       "kind": "change",
       "needs": [
@@ -414,7 +414,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The example adapter now takes orders when given a scripted provider, and turns its accepted, filled and rejected replies into result events; end-to-end tests run it from the registry with the real kernel, data engine and execution engine. `docs/execution-engine.md` documents the execution engine, and a test runs its start-up example and checks its table of moves against `execution/`. `python3 -m agent_loop check` passes with 158 tests.",
       "why": "",
       "question": ""
     }
