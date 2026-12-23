@@ -124,7 +124,7 @@ The recording already holds what subscribers submitted in the first run. During 
 
 A replay that is itself recorded writes the same lines as the original recording.
 
-A damaged line, a `recorded` time that is missing, malformed or not in UTC (a zoneless one included), or a gap in the sequence raises `RecordingError`, with the line number in `line`. The events on earlier lines have been delivered by then. Open a recording file with `errors="replace"`, so that undecodable bytes are reported by line too. `replay` raises `RuntimeError` when called during a delivery or another replay.
+A damaged line, a `recorded` time that is missing, malformed, not in UTC (a zoneless one included) or earlier than the one before, or a gap in the sequence raises `RecordingError`, with the line number in `line`. The events on earlier lines have been delivered by then. Open a recording file with `errors="replace"`, so that undecodable bytes are reported by line too. `replay` raises `RuntimeError` when called during a delivery or another replay.
 
 ## Clock
 

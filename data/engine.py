@@ -130,6 +130,8 @@ class DataEngine(Module, EventSink, EventStream, Clock):
                         event, recorded = _decode(line)
                         if event.sequence != self._next:
                             raise ValueError(f"sequence gap: expected {self._next}, found {event.sequence}")
+                        if recorded < self._replayed:
+                            raise ValueError(f"damaged: recorded time {recorded.isoformat()} is earlier than the one before")
                     except ValueError as error:
                         raise RecordingError(number, str(error)) from error
                     self._latest = max(self._latest, recorded)

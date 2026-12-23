@@ -318,6 +318,7 @@ class ReplayTests(unittest.TestCase):
             "number as recorded time": (json.dumps({**good, "recorded": 1}), "recorded"),
             "bad recorded time": (json.dumps({**good, "recorded": "yesterday"}), "yesterday"),
             "zoneless recorded time": (json.dumps({**good, "recorded": "2026-05-01T12:00:00"}), "not in UTC"),
+            "earlier recorded time": (json.dumps({**good, "recorded": "1971-01-01T00:00:00+00:00"}), "earlier"),
             "number price": (json.dumps({**good, "data": {**good["data"], "price": 1.5}}), "'price'"),
         }
         for case, (line, problem) in damaged.items():
@@ -407,12 +408,14 @@ class ClockTests(unittest.TestCase):
         source = Source()
         engine = DataEngine(live_time=source)
         noted = []
+        waiting, last = START + timedelta(seconds=1), START + timedelta(seconds=2)
 
         def interrupt(event):
             noted.append(engine.now())
             if event.sequence == 1:
-                source.time = START + timedelta(seconds=1)
-                submit(engine)
+                for time in (waiting, last):
+                    source.time = time
+                    submit(engine)
                 raise KeyboardInterrupt
 
         engine.subscribe(interrupt)
@@ -422,8 +425,22 @@ class ClockTests(unittest.TestCase):
         noted.append(engine.now())
         submit(engine)
         noted.append(engine.now())
-        waiting = START + timedelta(seconds=1)
-        self.assertEqual(noted, [START, waiting, waiting, later, later])
+        self.assertEqual(noted, [START, waiting, waiting, last, later, later])
+
+    def test_a_replay_shows_the_time_to_the_microsecond(self):
+        record, exact = io.StringIO(), START + timedelta(microseconds=1)
+        submit(DataEngine(record, Source(exact)))
+        engine = DataEngine(replaying=True)
+        engine.replay(io.StringIO(record.getvalue()))
+        self.assertEqual(engine.now(), exact)
+
+    def test_a_default_engine_is_live_again_once_it_accepts_an_event(self):
+        _, record = self.live_run()
+        later = START + timedelta(hours=1)
+        engine = DataEngine(live_time=Source(later))
+        engine.replay(io.StringIO(record))
+        submit(engine)
+        self.assertEqual(engine.now(), later)
 
     def test_recording_a_replay_gives_the_same_lines(self):
         _, record = self.live_run()
