@@ -36,7 +36,7 @@ class Subscriber(Plugin):
 
 
 class Run:
-    """A running kernel whose provider answers every order with `replies`."""
+    """A running kernel whose provider answers every order with `replies`. With `None` there is no provider."""
 
     def __init__(self, test, replies):
         self.sent = []
@@ -46,7 +46,7 @@ class Run:
             return replies
 
         registry = Registry()
-        registry.register(Kind.ADAPTER, "example", lambda: ExampleAdapter([], provider))
+        registry.register(Kind.ADAPTER, "example", lambda: ExampleAdapter([], None if replies is None else provider))
         self.execution = ExecutionEngine([max_quantity(Decimal("100"))])
         self.subscriber = Subscriber()
         self.adapter = registry.create(Kind.ADAPTER, "example")
@@ -100,6 +100,24 @@ class OrderPathTests(unittest.TestCase):
         status = run.handle(OrderRequest("order-1", "ABC", Side.BUY, Decimal("101")))
         self.assertEqual(status.state, OrderState.REJECTED)
         self.assertEqual((run.sent, run.events()), ([], []))
+
+    def test_an_order_for_an_adapter_without_a_provider_ends_as_not_sent(self):
+        status = Run(self, None).handle()
+        self.assertEqual(status.state, OrderState.REJECTED)
+        self.assertIn("not sent", status.rejection_reason)
+
+    def test_a_stopped_adapter_gives_the_provider_no_order(self):
+        run = Run(self, [ACK])
+        run.adapter.stop()
+        with self.assertRaisesRegex(RuntimeError, "only while started"):
+            run.adapter.send(ORDER)
+        self.assertEqual(run.sent, [])
+
+    def test_a_reply_counts_for_the_order_it_names(self):
+        run = Run(self, [{**ACK, "ref": "order-2"}])
+        with self.assertLogs("execution.engine", "WARNING"):
+            run.adapter.send(ORDER)
+        self.assertEqual([data for _, _, _, data in run.events()], [{"order_id": "order-2"}])
 
 
 class MalformedReplyTests(unittest.TestCase):
