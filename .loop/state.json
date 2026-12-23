@@ -696,7 +696,9 @@
       "status": "ready",
       "owner": "journal-auditor",
       "kind": "change",
-      "needs": [],
+      "needs": [
+        "M6.2"
+      ],
       "tries": 0,
       "error": "",
       "advice": [],
