@@ -1,5 +1,5 @@
 {
-  "spent_usd": 34.9487,
+  "spent_usd": 35.2608,
   "tasks": [
     {
       "id": "M1",
@@ -120,7 +120,7 @@
         "Replaying the journal after a simulated crash rebuilds the same state.",
         "An audit query shows why an order was sent, from the first event to the fill."
       ],
-      "status": "waiting",
+      "status": "done",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -129,7 +129,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The journal is an append-only, SHA-256-chained file that refuses changed, removed, inserted or swapped records (records cut off the end are detected only with a separately kept head). Replaying it after a simulated crash at any record rebuilds the state after the last complete record, and `journal.explain` shows an order from its first event through request, decision and fill. `python3 -m agent_loop check` passes with 258 tests, including the 28 journal tests I also ran separately; `scripts/validate_project.py` was not run on its own because that command needed approval.",
       "why": "",
       "question": ""
     },
