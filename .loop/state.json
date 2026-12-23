@@ -1,5 +1,5 @@
 {
-  "spent_usd": 11.7975,
+  "spent_usd": 12.1519,
   "tasks": [
     {
       "id": "M1",
@@ -55,7 +55,7 @@
         "A command that fails its risk check stops before it reaches an adapter.",
         "Fills, partial fills and rejections are handled and tested against an example adapter."
       ],
-      "status": "waiting",
+      "status": "done",
       "owner": "",
       "kind": "change",
       "needs": [],
@@ -64,7 +64,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "Queued place-order commands are checked for risk first, and only approved orders reach the named adapter. Each order then follows one explicit table of allowed moves, which refuses any other move, until it is filled or rejected; full fills, partial fills and rejections are tested end to end against the example adapter, and `python3 -m agent_loop check` passes with 158 tests.",
       "why": "",
       "question": ""
     },
