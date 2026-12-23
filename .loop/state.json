@@ -1,5 +1,5 @@
 {
-  "spent_usd": 16.6061,
+  "spent_usd": 17.5902,
   "tasks": [
     {
       "id": "M1",
@@ -533,7 +533,7 @@
         "A test replays the recording of a run into a new kernel without the adapter and gets equal positions, balances and profit and loss.",
         "`docs/portfolio.md` matches the code and summarizes M4, a test runs its start-up example, and `python3 -m agent_loop check` passes."
       ],
-      "status": "ready",
+      "status": "done",
       "owner": "portfolio-reconciler",
       "kind": "change",
       "needs": [
@@ -546,7 +546,7 @@
       "advice": [],
       "papers": [],
       "decision": "",
-      "summary": "",
+      "summary": "The portfolio now reconciles each complete provider snapshot with its local state from the same source and keeps the latest immutable report per source, logging differences and incomplete snapshots without changing the accounts. `docs/portfolio.md` describes the accounting and reconciliation and summarizes M4, and new tests cover the unit cases, an end-to-end run with replay and the doc's start-up example; `python3 -m agent_loop check` passes (189 tests).",
       "why": "",
       "question": ""
     }

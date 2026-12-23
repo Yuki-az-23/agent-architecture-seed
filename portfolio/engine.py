@@ -7,6 +7,9 @@ It reads these events, and ignores every other type:
 - `order_fee`: `order_id`, `fill_id`, `fee_id`, `amount` and `currency`, as
   `core.OrderSink.send` describes a fee.
 - `trade`, only to value positions at the latest price from the same source.
+- `account_position`, `account_balance`, `account_exposure`, `account_pnl` and
+  `account_snapshot`, only to reconcile (`core` describes them). They never
+  change the account.
 
 Accounting is by average cost. A position keeps its total cost, not an average
 price. A fill that reduces it takes out the same share of that cost and realizes
@@ -29,6 +32,7 @@ from decimal import Decimal, Inexact, InvalidOperation, Overflow, localcontext
 from types import MappingProxyType
 
 from core import Context, Event, EventStream, Module, Side
+from portfolio.reconciliation import FIGURES, Report, compare
 
 _log = logging.getLogger(__name__)
 
@@ -91,13 +95,21 @@ class Portfolio(Module):
         """Start each source in `opening` with its cash balances by currency."""
         self._opening = {source: dict(cash) for source, cash in (opening or {}).items()}
         self._accounts: dict[str, _Account] = {}
+        # The figure events of each snapshot that is not closed, by (source, snapshot id).
+        self._open: dict[tuple[str, str], list[Event]] = {}
+        self._reports: dict[str, Report] = {}
 
     def start(self, context: Context) -> None:
         stream: EventStream = context.read("data", "stream")
         stream.subscribe(self._receive)
 
     def stop(self) -> None:
-        pass
+        for source, snapshot_id in self._open:
+            _log.warning("snapshot %r from %r is incomplete: it was never closed", snapshot_id, source)
+
+    def report(self, source: str) -> Report | None:
+        """Return the report of the last complete snapshot of `source`, or `None` before one."""
+        return self._reports.get(source)
 
     def snapshot(self, source: str) -> Snapshot:
         """Return the account of `source`. One without events has its opening balances."""
@@ -128,7 +140,42 @@ class Portfolio(Module):
     def _new_account(self, source: str) -> _Account:
         return _Account(dict(self._opening.get(source, {})))
 
+    def _close(self, event: Event) -> None:
+        """Reconcile the snapshot that `event` closes, when it is complete."""
+        source, snapshot_id = event.source, event.data["snapshot_id"]
+        events = self._open.pop((source, snapshot_id), [])
+        # An adapter that gave a snapshot up never closes it. It is kept, because
+        # snapshots may overlap, but it must not stay unnoticed.
+        for other_source, other in self._open:
+            if other_source == source:
+                _log.warning("snapshot %r from %r is incomplete: %r was closed first", other, source, snapshot_id)
+        figures: dict[tuple[str, str], Decimal] = {}
+        names = set()
+        for figure in events:
+            key, kinds = FIGURES[figure.type]
+            names.add((figure.type, figure.data[key]))
+            figures.update(((kind, figure.data[key]), figure.data[value]) for kind, value in kinds.items())
+        if not len(events) == len(names) == event.data["figures"]:
+            _log.warning(
+                "snapshot %r from %r is not compared: %s figures announced, %d received, %d distinct",
+                snapshot_id, source, event.data["figures"], len(events), len(names),
+            )
+            return
+        differences, not_compared = compare(self.snapshot(source), figures, _EXACT)
+        self._reports[source] = Report(source, snapshot_id, event.sequence, differences, not_compared)
+        for difference in differences:
+            _log.warning(
+                "snapshot %r from %r differs in %s %r: local %s, provider %s", snapshot_id, source,
+                difference.kind, difference.name, difference.local, difference.provider,
+            )
+
     def _receive(self, event: Event) -> None:
+        if event.type in FIGURES:
+            self._open.setdefault((event.source, event.data["snapshot_id"]), []).append(event)
+            return
+        if event.type == "account_snapshot":
+            self._close(event)
+            return
         apply = {"order_filled": self._fill, "order_fee": self._fee, "trade": self._trade}.get(event.type)
         if apply is None:
             return
