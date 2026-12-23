@@ -20,11 +20,18 @@ Orders go straight to an adapter, and results return only as events. An
 adapter that can trade publishes an `OrderSink` as `orders` in its `Context`.
 The execution engine reads it by the adapter's name when it sends an order,
 not when it starts, because the adapters start later. The adapter submits every
-acceptance, fill and rejection to the `EventSink`, so they are numbered,
+acceptance, fill, rejection and fee to the `EventSink`, so they are numbered,
 recorded and replayed like all other events. A result can arrive before the
 hand-over returns. When the hand-over raises, the outcome is unknown: the order
 stays open and is never sent again automatically, so nothing is ordered twice
 by accident.
+
+Positions and balances come from the recorded fills and fees alone. A fill
+carries the currency of its price, and a symbol at one provider always settles
+in one currency. A fee is an event of its own, because a provider can bill it
+later than the fill (`OrderSink.send`). Until a fee arrives, cash and profit are
+without it, and an adapter must not guess a fee it does not know. Deposits,
+withdrawals, funding and currency conversion are not covered.
 
 This package holds only interfaces and the immutable values they pass on, and
 names no provider.

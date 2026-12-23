@@ -192,11 +192,22 @@ class OrderSink(ABC):
     def send(self, order: OrderRequest) -> None:
         """Hand `order` over, to be placed with the provider.
 
-        The implementer must report every acceptance, fill and rejection by
-        submitting an event to the `EventSink`, and in no other way. Each
+        The implementer must report every acceptance, fill, rejection and fee
+        by submitting an event to the `EventSink`, and in no other way. Each
         event names the order's id. A fill also has its own fill id, which
         stays the same when the fill is reported again, so that a repeat can
-        be recognised. It carries all that computing a position needs.
+        be recognised. It carries all that computing a position needs, and the
+        currency of its price, but no fee.
+
+        Each fee is an event of its own. It names its fill by the order's id
+        and the fill id, and carries its amount and its currency, which can
+        differ from the currency of the price. A positive amount is paid, a
+        negative one is a rebate. A fee also has its own fee id, which no other
+        fee of that fill has. It stays the same when the fee is reported again,
+        so that the fee counts once. A fee can arrive at any time after its
+        fill, and a fill can have several fees or none. The implementer must
+        not guess a fee it does not know: it reports the fee once the provider
+        has told it.
 
         Returning does not mean that the order was accepted. A result can
         arrive before this returns, because events are delivered
